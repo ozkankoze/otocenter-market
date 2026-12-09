@@ -74,7 +74,8 @@ export async function paytrTokenAl(
     user_address: siparis.adres,
     user_phone: siparis.telefon,
     merchant_ok_url: donus,
-    merchant_fail_url: `${donus}&durum=basarisiz`,
+    // Ayrı adres: Google Ads satın alma dönüşümü yalnızca /odeme/sonuc'u sayar
+    merchant_fail_url: `${siteUrl()}/odeme/basarisiz?siparis=${siparis.orderNo}&durum=basarisiz`,
     timeout_limit: '30',
     currency,
     test_mode: ayar.testMode ? '1' : '0',
