@@ -4,6 +4,7 @@ import { WhatsAppButton } from '@/components/layout/whatsapp-button'
 import { SepetBildirimi } from '@/components/sepet/sepet-bildirimi'
 import { SiteJsonLd } from '@/components/seo/site-jsonld'
 import { GoogleTag } from '@/components/analytics/google-tag'
+import { CerezBandi } from '@/components/analytics/cerez-bandi'
 import { VehicleUiProvider } from '@/components/vehicle/vehicle-ui-provider'
 import { getMegaMenuData } from '@/server/catalog-queries'
 import { getVehicleTypes } from '@/server/vehicle-queries'
@@ -33,6 +34,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <WhatsAppButton />
       <SepetBildirimi />
       <GoogleTag />
+      <CerezBandi />
     </VehicleUiProvider>
   )
 }

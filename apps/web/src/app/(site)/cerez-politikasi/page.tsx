@@ -14,8 +14,8 @@ export const metadata: Metadata = {
 
 /**
  * Tabloda YALNIZCA sitede gerçekten kullanılan çerezler yazılıdır.
- * Analitik ya da reklam çerezi bugün kullanılmıyor; "kullanmıyoruz" demek,
- * kullanılmayan bir çerezi listelemekten daha dürüst ve daha yararlı.
+ * Google Ads çerezleri yalnızca çerez bandında "Kabul et" denirse yazılır
+ * (Consent Mode v2 — bkz. components/analytics).
  */
 const CEREZLER = [
   {
@@ -23,6 +23,18 @@ const CEREZLER = [
     tur: 'Zorunlu',
     amac: 'Seçtiğiniz aracı (marka, model, motor) hatırlar; her sayfada yeniden seçmek zorunda kalmazsınız.',
     sure: '1 yıl',
+  },
+  {
+    ad: 'ocm.consent',
+    tur: 'Zorunlu',
+    amac: 'Çerez bandındaki tercihinizi (kabul / ret) hatırlar; bandı her ziyarette yeniden göstermeyiz.',
+    sure: '1 yıl',
+  },
+  {
+    ad: '_gcl_au, _gcl_aw',
+    tur: 'Pazarlama',
+    amac: 'Google Ads: reklamlarımıza tıklayıp sipariş veren ziyaretçileri sayarak reklamların etkisini ölçer. Yalnızca onay verirseniz yazılır.',
+    sure: '90 gün',
   },
   {
     ad: 'ocm.admin',
@@ -40,7 +52,7 @@ export default function CookiePage() {
       <PageHero
         eyebrow="Hukuki"
         title="Çerez Politikası"
-        description="Sitede kullanılan çerezlerin tamamı aşağıda listelenmiştir. Reklam ve takip çerezi kullanmıyoruz."
+        description="Sitede kullanılan çerezlerin tamamı aşağıda listelenmiştir. Reklam çerezleri yalnızca onayınızla çalışır."
         crumbs={crumbs}
       />
 
@@ -55,8 +67,10 @@ export default function CookiePage() {
 
           <h2>2. Bu sitede hangi çerezler kullanılıyor?</h2>
           <p>
-            Yalnızca sitenin çalışması için <strong>zorunlu</strong> çerezler kullanılıyor.
-            Reklam, profilleme ya da üçüncü taraf takip çerezi <strong>kullanmıyoruz</strong>.
+            Sitenin çalışması için <strong>zorunlu</strong> çerezler kullanılır. Bunlara ek olarak,
+            reklamlarımızın etkisini ölçmek için <strong>Google Ads pazarlama çerezleri</strong>{' '}
+            kullanılır; bu çerezler yalnızca çerez bandında <strong>Kabul et</strong> derseniz
+            yazılır. Reddederseniz Google&apos;a çerezsiz, kimliğinizi içermeyen sinyaller gider.
           </p>
         </Prose>
 
@@ -120,10 +134,11 @@ export default function CookiePage() {
             devam edebilirsiniz.
           </p>
 
-          <h2>5. İleride analitik çerez eklenirse?</h2>
+          <h2>5. Onayımı nasıl geri alırım?</h2>
           <p>
-            Analitik ya da pazarlama çerezi eklememiz hâlinde bu sayfa güncellenir ve bunlar için
-            açık rızanız ayrıca alınır. Onay vermeden bu tür çerezler çalıştırılmaz.
+            Tarayıcınızdan bu sitenin çerezlerini silmeniz yeterlidir; çerez bandı bir sonraki
+            ziyaretinizde yeniden gösterilir ve tercihinizi değiştirebilirsiniz. Yeni bir çerez türü
+            eklememiz hâlinde bu sayfa güncellenir ve açık rızanız ayrıca alınır.
           </p>
 
           <h2>6. İlgili metinler</h2>
