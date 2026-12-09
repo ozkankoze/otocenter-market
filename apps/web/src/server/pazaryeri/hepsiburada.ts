@@ -1,0 +1,138 @@
+import 'server-only'
+import { jsonGetir, metin, onbellekli, sayi, sec, tarih, type KanalSonucu, type OrtakDurum, type PazaryeriSiparis } from './ortak'
+
+/**
+ * Hepsiburada sipariş servisi (OMS).
+ *
+ * Ortam değişkenleri (Vercel → Settings → Environment Variables):
+ *   HB_MERCHANT_ID   Mağaza ID (Merchant ID)
+ *   HB_SERVICE_KEY   Servis anahtarı (HB satıcı paneli → Entegrasyon / Bilgilerim)
+ *   HB_USER_AGENT    Geliştirici/entegratör kullanıcı adı (HB'nin istediği User-Agent)
+ *   HB_API_USERNAME  (opsiyonel) Basic kullanıcı adı; boşsa HB_MERCHANT_ID kullanılır
+ */
+
+const TABAN = 'https://oms-external.hepsiburada.com'
+
+function ayarlar() {
+  const merchantId = process.env.HB_MERCHANT_ID?.trim()
+  const key = process.env.HB_SERVICE_KEY?.trim()
+  if (!merchantId || !key) return null
+  const kullanici = process.env.HB_API_USERNAME?.trim() || merchantId
+  return { merchantId, key, kullanici, userAgent: process.env.HB_USER_AGENT?.trim() || `${kullanici} - SelfIntegration` }
+}
+
+export function hepsiburadaYapilandirildi() {
+  return ayarlar() !== null
+}
+
+/** Uç nokta → bu listeden gelen siparişin varsayılan durumu */
+const UCLAR: Array<{ yol: string; durum: OrtakDurum; zorunlu: boolean }> = [
+  { yol: '/orders/merchantid/{m}', durum: 'YENI', zorunlu: true }, // ödemesi tamamlanmış, paketlenmemiş
+  { yol: '/packages/merchantid/{m}', durum: 'HAZIRLANIYOR', zorunlu: false }, // paketlenmiş
+  { yol: '/packages/merchantid/{m}/shipped', durum: 'KARGODA', zorunlu: false },
+  { yol: '/packages/merchantid/{m}/delivered', durum: 'TESLIM', zorunlu: false },
+  { yol: '/orders/merchantid/{m}/cancelled', durum: 'IPTAL', zorunlu: false },
+]
+
+function durumCoz(ham: string | null, varsayilan: OrtakDurum): OrtakDurum {
+  const s = (ham ?? '').toLowerCase()
+  if (!s) return varsayilan
+  if (s.includes('cancel') || s.includes('iptal')) return 'IPTAL'
+  if (s.includes('return') || s.includes('claim') || s.includes('iade')) return 'IADE'
+  if (s.includes('deliver') && !s.includes('undeliver')) return 'TESLIM'
+  if (s.includes('ship') || s.includes('intransit') || s.includes('kargo')) return 'KARGODA'
+  if (s.includes('pack')) return 'HAZIRLANIYOR'
+  return varsayilan
+}
+
+function listele(veri: unknown): Record<string, unknown>[] {
+  if (Array.isArray(veri)) return veri as Record<string, unknown>[]
+  const items = sec(veri, 'items', 'data', 'content')
+  return Array.isArray(items) ? (items as Record<string, unknown>[]) : []
+}
+
+/** HB bazı listelerde satır (line item), bazılarında paket döndürür; ikisini de siparişe çeviririz. */
+function kayitlariTopla(kayitlar: Record<string, unknown>[], varsayilan: OrtakDurum, hedef: Map<string, PazaryeriSiparis>) {
+  for (const k of kayitlar) {
+    const satirlar = Array.isArray(k.items) ? (k.items as Record<string, unknown>[]) : Array.isArray(k.lineItems) ? (k.lineItems as Record<string, unknown>[]) : [k]
+    const siparisNo = metin(sec(k, 'orderNumber', 'OrderNumber')) ?? metin(sec(satirlar[0], 'orderNumber')) ?? '—'
+    const paketNo = metin(sec(k, 'packageNumber', 'PackageNumber'))
+    const anahtar = paketNo ? `P:${paketNo}` : `O:${siparisNo}`
+    const ham = metin(sec(k, 'status', 'Status', 'packageStatus'))
+
+    const mevcut = hedef.get(anahtar)
+    const s: PazaryeriSiparis = mevcut ?? {
+      kanal: 'HEPSIBURADA',
+      siparisNo,
+      paketNo,
+      tarih: tarih(sec(k, 'orderDate', 'OrderDate', 'createdDate') ?? sec(satirlar[0], 'orderDate')),
+      musteri:
+        metin(sec(k, 'customerName', 'recipientName', 'shippingAddress.name', 'deliveryAddress.name')) ??
+        metin(sec(satirlar[0], 'customerName', 'shippingAddress.name')) ??
+        '—',
+      sehir:
+        [
+          metin(sec(k, 'shippingAddress.city', 'shippingCity', 'deliveryAddress.city') ?? sec(satirlar[0], 'shippingAddress.city')),
+          metin(sec(k, 'shippingAddress.town', 'shippingAddress.district', 'shippingTown') ?? sec(satirlar[0], 'shippingAddress.town')),
+        ]
+          .filter(Boolean)
+          .join(' / ') || null,
+      kalemler: [],
+      toplam: null,
+      durum: durumCoz(ham, varsayilan),
+      hamDurum: ham ?? varsayilan,
+      kargo: metin(sec(k, 'cargoCompany', 'cargoCompanyModel.name', 'cargoCompanyName') ?? sec(satirlar[0], 'cargoCompany')),
+      takipNo: metin(sec(k, 'trackingNumber', 'cargoTrackingNumber', 'barcode')),
+      link: 'https://merchant.hepsiburada.com/v2/orders',
+    }
+    for (const l of satirlar) {
+      const adet = sayi(sec(l, 'quantity', 'Quantity')) ?? 1
+      const tutar = sayi(sec(l, 'totalPrice', 'TotalPrice')) ?? (() => {
+        const b = sayi(sec(l, 'unitPrice', 'price'))
+        return b === null ? null : b * adet
+      })()
+      s.kalemler.push({
+        ad: metin(sec(l, 'productName', 'name', 'ProductName')) ?? '—',
+        kod: metin(sec(l, 'merchantSku', 'merchantSKU', 'MerchantSku', 'sku', 'hbSku')),
+        adet,
+        tutar,
+      })
+    }
+    s.toplam = s.kalemler.reduce<number | null>((t, x) => (x.tutar === null ? t : (t ?? 0) + x.tutar), null)
+    hedef.set(anahtar, s)
+  }
+}
+
+export async function hepsiburadaSiparisleri(tazele = false): Promise<KanalSonucu> {
+  const a = ayarlar()
+  if (!a) return { kanal: 'HEPSIBURADA', yapilandirildi: false, hata: null, siparisler: [] }
+
+  return onbellekli(
+    'hepsiburada',
+    async () => {
+      const headers = {
+        Authorization: `Basic ${Buffer.from(`${a.kullanici}:${a.key}`).toString('base64')}`,
+        'User-Agent': a.userAgent,
+      }
+      const hedef = new Map<string, PazaryeriSiparis>()
+      const hatalar: string[] = []
+      const sonuclar = await Promise.allSettled(
+        UCLAR.map((u) =>
+          jsonGetir(`${TABAN}${u.yol.replace('{m}', encodeURIComponent(a.merchantId))}?offset=0&limit=100`, headers),
+        ),
+      )
+      sonuclar.forEach((r, i) => {
+        const u = UCLAR[i]!
+        if (r.status === 'fulfilled') kayitlariTopla(listele(r.value), u.durum, hedef)
+        else if (u.zorunlu) hatalar.push((r.reason as Error).message)
+      })
+      return {
+        kanal: 'HEPSIBURADA',
+        yapilandirildi: true,
+        hata: hatalar.length && hedef.size === 0 ? hatalar.join(' · ') : null,
+        siparisler: [...hedef.values()],
+      }
+    },
+    tazele,
+  )
+}

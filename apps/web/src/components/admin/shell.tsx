@@ -3,7 +3,8 @@ import { cn } from '@/lib/utils'
 
 export const ADMIN_NAV = [
   { href: '/admin', label: 'Dashboard', group: 'Genel' },
-  { href: '/admin/siparisler', label: 'Siparişler', group: 'Satış' },
+  { href: '/admin/tum-siparisler', label: 'Tüm Siparişler', group: 'Satış' },
+  { href: '/admin/siparisler', label: 'Site Siparişleri', group: 'Satış' },
   { href: '/admin/urunler', label: 'Ürünler', group: 'Katalog' },
   { href: '/admin/kategoriler', label: 'Kategoriler', group: 'Katalog' },
   { href: '/admin/markalar', label: 'Markalar', group: 'Katalog' },
