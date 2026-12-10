@@ -51,7 +51,7 @@ export default async function AdminSiparisDetay({
         title={s.order_no}
         description={`${formatDateTime(s.created_at)} · ${s.full_name}`}
         actions={
-          <Link href="/admin/siparisler" prefetch={false} className="h-10 rounded-md border border-ink-200 bg-white px-4 text-[13px] leading-10 font-semibold text-ink-700">
+          <Link href="/admin/siparisler" prefetch={false} className="h-10 rounded-md border border-ink-200 bg-white px-4 text-[13px] leading-10 font-semibold text-ink-800">
             ← Siparişler
           </Link>
         }
@@ -108,15 +108,15 @@ export default async function AdminSiparisDetay({
 
           <Kutu baslik="PayTR bildirimleri">
             {bildirimler.length === 0 ? (
-              <p className="text-[13px] text-ink-500">Henüz bildirim gelmedi.</p>
+              <p className="text-[13px] text-ink-400">Henüz bildirim gelmedi.</p>
             ) : (
               <ul className="space-y-1.5 text-[12.5px]">
                 {bildirimler.map((b, i) => (
                   <li key={i} className="flex flex-wrap justify-between gap-2">
-                    <span className={b.hash_valid ? 'text-ink-700' : 'font-semibold text-danger'}>
+                    <span className={b.hash_valid ? 'text-ink-800' : 'font-semibold text-danger'}>
                       {SONUC_ACIKLAMA[b.outcome] ?? b.outcome} · {b.status ?? '—'} · {kurus(b.total_amount)}
                     </span>
-                    <span className="text-ink-500">{formatDateTime(b.received_at)}</span>
+                    <span className="text-ink-400">{formatDateTime(b.received_at)}</span>
                   </li>
                 ))}
               </ul>
@@ -125,14 +125,14 @@ export default async function AdminSiparisDetay({
 
           <Kutu baslik="Notlar ve işlem geçmişi">
             {s.admin_note ? (
-              <pre className="mb-3 font-sans text-[12.5px] leading-relaxed whitespace-pre-wrap text-ink-700">{s.admin_note}</pre>
+              <pre className="mb-3 font-sans text-[12.5px] leading-relaxed whitespace-pre-wrap text-ink-800">{s.admin_note}</pre>
             ) : (
-              <p className="mb-3 text-[13px] text-ink-500">Not yok.</p>
+              <p className="mb-3 text-[13px] text-ink-400">Not yok.</p>
             )}
             <form action={notEkle} className="flex gap-2">
               <input type="hidden" name="no" value={s.order_no} />
               <input name="not" maxLength={400} placeholder="Not ekle (müşteriyle görüşme, tedarik bilgisi…)" className="h-9 flex-1 rounded-md border border-ink-200 px-3 text-[13px] outline-none focus:border-brand-600" />
-              <button className="h-9 rounded-md border border-ink-200 px-3 text-[12.5px] font-semibold text-ink-700">Ekle</button>
+              <button className="h-9 rounded-md border border-ink-200 px-3 text-[12.5px] font-semibold text-ink-800">Ekle</button>
             </form>
           </Kutu>
         </div>
@@ -141,7 +141,7 @@ export default async function AdminSiparisDetay({
           <Kutu baslik="Durum">
             <div className="flex flex-wrap items-center gap-2">
               <SiparisEtiketi durum={s.status} />
-              {s.paid_at ? <span className="text-[12px] text-ink-500">ödendi {formatDateTime(s.paid_at)}</span> : null}
+              {s.paid_at ? <span className="text-[12px] text-ink-400">ödendi {formatDateTime(s.paid_at)}</span> : null}
             </div>
             {s.failed_reason_msg ? (
               <p className="mt-2 text-[12.5px] text-danger">PayTR: {s.failed_reason_msg} ({s.failed_reason_code})</p>
@@ -166,7 +166,7 @@ export default async function AdminSiparisDetay({
               {gecisler.includes('REFUNDED') ? <DurumDugmesi no={s.order_no} yeni="REFUNDED" etiket="İade edildi olarak işaretle" uyari /> : null}
             </div>
             {gecisler.includes('REFUNDED') ? (
-              <p className="mt-2 text-[11.5px] text-ink-500">
+              <p className="mt-2 text-[11.5px] text-ink-400">
                 İade parasını PayTR mağaza panelinden gönderin; bu düğme yalnızca kaydı günceller.
               </p>
             ) : null}
@@ -212,7 +212,7 @@ function DurumDugmesi({ no, yeni, etiket, uyari }: { no: string; yeni: string; e
     <form action={durumDegistir}>
       <input type="hidden" name="no" value={no} />
       <input type="hidden" name="yeni" value={yeni} />
-      <button className={uyari ? 'h-9 rounded-md border border-[#F5DFB8] bg-[#FDF8EE] px-3 text-[12.5px] font-semibold text-warning' : 'h-9 rounded-md border border-ink-200 bg-white px-3 text-[12.5px] font-semibold text-ink-700'}>
+      <button className={uyari ? 'h-9 rounded-md border border-[#F5DFB8] bg-[#FDF8EE] px-3 text-[12.5px] font-semibold text-warning' : 'h-9 rounded-md border border-ink-200 bg-white px-3 text-[12.5px] font-semibold text-ink-800'}>
         {etiket}
       </button>
     </form>
@@ -222,7 +222,7 @@ function DurumDugmesi({ no, yeni, etiket, uyari }: { no: string; yeni: string; e
 function Kutu({ baslik, children }: { baslik: string; children: React.ReactNode }) {
   return (
     <section className="rounded-lg border border-ink-100 bg-white p-4">
-      <h2 className="mb-3 text-[11px] font-bold tracking-wider text-ink-500 uppercase">{baslik}</h2>
+      <h2 className="mb-3 text-[11px] font-bold tracking-wider text-ink-400 uppercase">{baslik}</h2>
       {children}
     </section>
   )
@@ -231,7 +231,7 @@ function Kutu({ baslik, children }: { baslik: string; children: React.ReactNode 
 function Satir({ e, d, kalin }: { e: string; d: string; kalin?: boolean }) {
   return (
     <div className="flex justify-between gap-4">
-      <dt className="shrink-0 text-ink-500">{e}</dt>
+      <dt className="shrink-0 text-ink-400">{e}</dt>
       <dd className={kalin ? 'text-right font-semibold text-ink-900' : 'text-right text-ink-800'}>{d}</dd>
     </div>
   )

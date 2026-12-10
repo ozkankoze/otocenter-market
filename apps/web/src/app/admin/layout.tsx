@@ -1,8 +1,9 @@
 import { redirect } from 'next/navigation'
 import { headers } from 'next/headers'
 import Link from 'next/link'
+import { ExternalLink, LogOut } from 'lucide-react'
 import { db } from '@ocm/db'
-import { AdminSidebar } from '@/components/admin/shell'
+import { AdminMobileNav, AdminSidebar } from '@/components/admin/shell'
 import { getAdminSession } from '@/server/admin/auth'
 
 export const dynamic = 'force-dynamic'
@@ -27,35 +28,49 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     .select(({ fn }) => fn.countAll<string>().as('n'))
     .where('status', '=', 'OPEN')
     .executeTakeFirst()
+  const openConflicts = Number(conflicts?.n ?? 0)
+  const basHarf = (session.name || session.email || 'A').trim().charAt(0).toLocaleUpperCase('tr-TR')
 
   return (
-    <div className="flex min-h-screen bg-[#F6F8FB]">
-      <AdminSidebar active={pathname} openConflicts={Number(conflicts?.n ?? 0)} />
+    <div className="flex min-h-screen bg-[#F3F6FA]">
+      <AdminSidebar active={pathname} openConflicts={openConflicts} />
 
       <div className="min-w-0 flex-1">
-        <header className="flex h-14 items-center gap-4 border-b border-ink-100 bg-white px-5">
+        <header className="sticky top-0 z-40 flex h-16 items-center gap-3 border-b border-ink-100 bg-white/90 px-4 backdrop-blur sm:px-6">
+          <AdminMobileNav active={pathname} openConflicts={openConflicts} />
+
           <Link
             href="/"
             prefetch={false}
-            className="text-[12.5px] font-medium text-ink-600 transition-colors hover:text-brand-600"
+            target="_blank"
+            className="hidden items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium text-ink-600 transition-colors hover:bg-ink-50 hover:text-brand-700 sm:inline-flex"
           >
-            ← Siteye dön
+            <ExternalLink size={15} />
+            Siteyi aç
           </Link>
-          <span className="ml-auto text-[12.5px] text-ink-600">
-            {session.name}
-            <span className="ml-2 text-ink-400">{session.email}</span>
-          </span>
-          <form action="/api/admin/logout" method="post">
-            <button
-              type="submit"
-              className="rounded-sm border border-ink-200 px-2.5 py-1 text-[12px] font-medium text-ink-700 transition-colors hover:border-brand-300 hover:text-brand-600"
-            >
-              Çıkış
-            </button>
-          </form>
+
+          <div className="ml-auto flex items-center gap-3">
+            <div className="hidden text-right leading-tight sm:block">
+              <b className="block text-[13px] font-semibold text-ink-900">{session.name}</b>
+              <span className="text-[11.5px] text-ink-400">{session.email}</span>
+            </div>
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-50 text-[13px] font-bold text-brand-700 ring-1 ring-brand-100">
+              {basHarf}
+            </span>
+            <form action="/api/admin/logout" method="post">
+              <button
+                type="submit"
+                title="Çıkış yap"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-ink-200 px-2.5 text-[12.5px] font-medium text-ink-800 transition-colors hover:border-danger/40 hover:text-danger"
+              >
+                <LogOut size={15} />
+                <span className="hidden sm:inline">Çıkış</span>
+              </button>
+            </form>
+          </div>
         </header>
 
-        <main className="p-5 xl:p-7" data-testid="admin-main">
+        <main className="mx-auto max-w-[1400px] p-4 sm:p-6 xl:p-8" data-testid="admin-main">
           {children}
         </main>
       </div>

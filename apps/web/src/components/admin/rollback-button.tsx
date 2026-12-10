@@ -44,7 +44,7 @@ export function RollbackButton({ jobId }: { jobId: number }) {
   if (result) {
     return (
       <div
-        className="w-full rounded-lg border border-[#F1DFBE] bg-[#FDF9F0] px-4 py-3 text-[12.5px] text-ink-700"
+        className="w-full rounded-lg border border-[#F1DFBE] bg-[#FDF9F0] px-4 py-3 text-[12.5px] text-ink-800"
         data-testid="rollback-result"
       >
         <b className="block text-[13px] font-semibold text-ink-900">Geri alma tamamlandı</b>
@@ -87,7 +87,7 @@ export function RollbackButton({ jobId }: { jobId: number }) {
       <b className="block text-[13px] font-semibold text-danger">
         Import #{jobId} geri alınsın mı?
       </b>
-      <p className="mt-1 max-w-[560px] text-[12.5px] text-ink-700">
+      <p className="mt-1 max-w-[560px] text-[12.5px] text-ink-800">
         Bu import&apos;un eklediği kayıtlar silinir, güncellediği kayıtlar eski haline döner.
         Daha sonra başka bir import tarafından güncellenmiş kayıtlar
         <b className="font-semibold"> güvenlik gereği atlanır</b> ve size listelenir.
@@ -109,7 +109,7 @@ export function RollbackButton({ jobId }: { jobId: number }) {
           type="button"
           onClick={() => setConfirming(false)}
           disabled={busy}
-          className="h-9 rounded-md border border-ink-200 bg-white px-4 text-[12.5px] font-medium text-ink-700"
+          className="h-9 rounded-md border border-ink-200 bg-white px-4 text-[12.5px] font-medium text-ink-800"
         >
           Vazgeç
         </button>

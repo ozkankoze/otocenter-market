@@ -52,7 +52,7 @@ export default async function AdminCompatibilityPage({
               'inline-flex h-8 items-center rounded-sm border px-3 text-[12.5px] font-medium transition-colors',
               (status ?? '') === f.key
                 ? 'border-brand-600 bg-brand-600 text-white'
-                : 'border-ink-200 bg-white text-ink-700 hover:border-brand-300',
+                : 'border-ink-200 bg-white text-ink-800 hover:border-brand-300',
             )}
           >
             {f.label}
@@ -85,13 +85,13 @@ export default async function AdminCompatibilityPage({
             <Td mono className="text-[11.5px]">{r.years ?? '—'}</Td>
             <Td><StatusPill status={r.status} /></Td>
             <Td mono className="text-[11.5px]">{r.source_code ?? '—'}</Td>
-            <Td className="text-[12px] text-ink-500">{r.restriction ?? '—'}</Td>
+            <Td className="text-[12px] text-ink-400">{r.restriction ?? '—'}</Td>
           </tr>
         ))}
       </DataTable>
 
-      <p className="mt-4 max-w-[760px] text-[12.5px] leading-relaxed text-ink-500">
-        <b className="font-semibold text-ink-700">Kural:</b> yalnızca <b>VERIFIED</b> ve <b>SOURCED</b>{' '}
+      <p className="mt-4 max-w-[760px] text-[12.5px] leading-relaxed text-ink-400">
+        <b className="font-semibold text-ink-800">Kural:</b> yalnızca <b>VERIFIED</b> ve <b>SOURCED</b>{' '}
         kayıtlar müşteriye &quot;Aracınıza uygun ✓&quot; gösterilir. <b>CONFLICTED</b> kayıtlar ve
         hiç kaydı olmayan ürün–motor çiftleri gri &quot;Uyumluluk teyit edilmedi&quot; olarak görünür.
       </p>

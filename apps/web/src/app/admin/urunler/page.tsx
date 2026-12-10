@@ -62,7 +62,7 @@ export default async function AdminProductsPage({
               {p.productCode ? <span className="ocm-code ml-2 text-[11px]">{p.productCode}</span> : null}
             </Td>
             <Td>{p.brandName}</Td>
-            <Td className="text-ink-500">{p.categoryName}</Td>
+            <Td className="text-ink-400">{p.categoryName}</Td>
             <Td><StatusPill status={p.status} /></Td>
             <Td align="right" mono>{p.price ? `${p.price.toLocaleString('tr-TR')} ₺` : '—'}</Td>
             <Td align="right" mono className={p.stock === 0 ? 'text-ink-400' : undefined}>{p.stock}</Td>

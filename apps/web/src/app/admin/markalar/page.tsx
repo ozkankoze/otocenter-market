@@ -31,7 +31,7 @@ export default async function AdminBrandsPage() {
           <tr key={b.id} className="border-b border-ink-50 last:border-0">
             <Td className="font-medium text-ink-900">{b.name}</Td>
             <Td mono>{b.slug}</Td>
-            <Td className="text-ink-500">{b.country ?? '—'}</Td>
+            <Td className="text-ink-400">{b.country ?? '—'}</Td>
             <Td>{b.is_featured ? 'Evet' : '—'}</Td>
             <Td>{b.is_active ? 'Aktif' : 'Pasif'}</Td>
             <Td align="right" mono>{b.productCount}</Td>

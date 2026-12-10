@@ -96,7 +96,7 @@ export default async function ImportDetailPage({
 
       {rollback ? (
         <div
-          className="mb-5 rounded-lg border border-[#F1DFBE] bg-[#FDF9F0] px-4 py-3 text-[13px] text-ink-700"
+          className="mb-5 rounded-lg border border-[#F1DFBE] bg-[#FDF9F0] px-4 py-3 text-[13px] text-ink-800"
           data-testid="rollback-summary"
         >
           <b className="block text-[13.5px] font-semibold text-ink-900">Bu import geri alındı</b>
@@ -130,7 +130,7 @@ export default async function ImportDetailPage({
       <div className="mb-6 flex flex-wrap items-center gap-3">
         <StatusPill status={job.status} />
         {job.committedAt ? (
-          <span className="text-[12.5px] text-ink-500">
+          <span className="text-[12.5px] text-ink-400">
             Uygulandı: {formatDateTime(job.committedAt)}
           </span>
         ) : null}
@@ -203,7 +203,7 @@ export default async function ImportDetailPage({
                   <Td align="right" mono>{c.inserts}</Td>
                   <Td align="right" mono>{c.updates}</Td>
                   <Td align="right" mono className={c.reverted ? 'text-warning' : undefined}>{c.reverted}</Td>
-                  <Td align="right" mono className={c.skipped ? 'text-ink-500' : undefined}>{c.skipped}</Td>
+                  <Td align="right" mono className={c.skipped ? 'text-ink-400' : undefined}>{c.skipped}</Td>
                 </tr>
               ))}
             </DataTable>
@@ -230,15 +230,15 @@ export default async function ImportDetailPage({
           >
             {problemRows.map((p, i) => (
               <tr key={`${p.sheet}-${p.rowNo}-${i}`} className="border-b border-ink-50 last:border-0">
-                <Td className="text-ink-500">{SHEET_LABELS[p.sheet] ?? p.sheet}</Td>
+                <Td className="text-ink-400">{SHEET_LABELS[p.sheet] ?? p.sheet}</Td>
                 <Td align="right" mono>{p.rowNo}</Td>
                 <Td>
                   <StatusPill status={p.status} />
                 </Td>
-                <Td mono className="text-[11px] text-ink-500">
+                <Td mono className="text-[11px] text-ink-400">
                   {p.messages[0]?.code ?? '—'}
                 </Td>
-                <Td className={p.status === 'ERROR' ? 'text-danger' : 'text-ink-700'}>
+                <Td className={p.status === 'ERROR' ? 'text-danger' : 'text-ink-800'}>
                   {p.messages.map((m) => m.message).join(' · ')}
                 </Td>
               </tr>

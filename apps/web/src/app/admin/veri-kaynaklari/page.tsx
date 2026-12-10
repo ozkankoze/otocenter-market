@@ -40,7 +40,7 @@ export default async function AdminSourcesPage() {
           <tr key={s.id} className="border-b border-ink-50 last:border-0" data-testid="source-row">
             <Td mono>{s.code}</Td>
             <Td className="font-medium text-ink-900">{s.name}</Td>
-            <Td className="text-ink-500">{KIND_LABELS[s.kind] ?? s.kind}</Td>
+            <Td className="text-ink-400">{KIND_LABELS[s.kind] ?? s.kind}</Td>
             <Td align="right">
               <span className="inline-flex items-center gap-2">
                 <span className="inline-block h-1.5 w-[70px] overflow-hidden rounded-full bg-ink-100">

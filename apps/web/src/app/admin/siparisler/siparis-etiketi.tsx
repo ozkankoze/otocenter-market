@@ -6,7 +6,7 @@ const ETIKET: Record<string, { metin: string; cls: string }> = {
   PAYMENT_FAILED: { metin: 'Ödeme başarısız', cls: 'bg-[#FBEAE8] text-danger' },
   SHIPPED: { metin: 'Kargoda', cls: 'bg-accent-100 text-accent-700' },
   DELIVERED: { metin: 'Teslim edildi', cls: 'bg-accent-100 text-accent-700' },
-  CANCELLED: { metin: 'İptal', cls: 'bg-ink-50 text-ink-500' },
+  CANCELLED: { metin: 'İptal', cls: 'bg-ink-50 text-ink-400' },
   REFUNDED: { metin: 'İade edildi', cls: 'bg-[#FDF3E2] text-warning' },
 }
 

@@ -39,7 +39,7 @@ export default async function AdminVehicleTreePage() {
             <Td mono className={r.engine_codes?.length ? undefined : 'text-warning'}>
               {r.engine_codes?.length ? r.engine_codes.join(' · ') : 'kod yok'}
             </Td>
-            <Td className="text-ink-500">{r.fuel}</Td>
+            <Td className="text-ink-400">{r.fuel}</Td>
             <Td align="right" mono>{r.hp ?? '—'}</Td>
             <Td align="right" mono>{r.compatCount}</Td>
           </tr>

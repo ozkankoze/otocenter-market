@@ -33,7 +33,7 @@ export default async function AdminCategoriesPage() {
             <Td className="font-medium text-ink-900">
               <span style={{ paddingLeft: `${c.depth * 14}px` }}>{c.name}</span>
             </Td>
-            <Td className="text-ink-500">{c.parent_name ?? '—'}</Td>
+            <Td className="text-ink-400">{c.parent_name ?? '—'}</Td>
             <Td mono className="text-[11px] text-ink-400">{c.path}</Td>
             <Td align="right" mono>{c.productCount}</Td>
             <Td align="right" mono>{c.attrCount}</Td>

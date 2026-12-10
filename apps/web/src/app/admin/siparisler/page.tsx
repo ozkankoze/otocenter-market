@@ -1,8 +1,8 @@
 import Link from 'next/link'
 import { requireAdmin } from '@/server/admin/auth'
 import { db, siparisListesi, siparisSayaclari, type SiparisFiltresi } from '@ocm/db'
-import { DataTable, PageHeader, StatTile, Td } from '@/components/admin/shell'
-import { formatDateTime, cn } from '@/lib/utils'
+import { DataTable, FilterPill, PageHeader, StatTile, Td } from '@/components/admin/shell'
+import { formatDateTime } from '@/lib/utils'
 import { SiparisEtiketi, kurus } from './siparis-etiketi'
 
 export const dynamic = 'force-dynamic'
@@ -38,14 +38,14 @@ export default async function AdminSiparislerSayfasi({
         title="Siparişler"
         description="Ödeme durumu yalnızca PayTR bildirimiyle değişir. Kargo ve teslim bilgisini buradan girersiniz; iadeyi PayTR panelinden yapıp burada işaretlersiniz."
         actions={
-          <form className="flex gap-2">
+          <form className="flex w-full gap-2 sm:w-auto">
             <input
               name="ara"
               defaultValue={ara ?? ''}
               placeholder="Sipariş no, ad, e-posta, telefon"
-              className="h-10 w-[280px] rounded-md border border-ink-200 px-3 text-[13px] outline-none focus:border-brand-600"
+              className="h-10 w-full rounded-lg border sm:w-[280px] border-ink-200 px-3 text-[13px] outline-none focus:border-brand-600"
             />
-            <button className="h-10 rounded-md bg-brand-700 px-4 text-[13px] font-semibold text-white">Ara</button>
+            <button className="h-10 rounded-lg bg-brand-700 px-4 text-[13px] font-semibold text-white">Ara</button>
           </form>
         }
       />
@@ -58,21 +58,11 @@ export default async function AdminSiparislerSayfasi({
       </div>
 
       {!ara ? (
-        <nav className="mb-4 flex flex-wrap gap-1.5" aria-label="Sipariş filtreleri">
+        <nav className="-mx-1 mb-4 flex gap-1.5 overflow-x-auto px-1 pb-1" aria-label="Sipariş filtreleri">
           {SEKMELER.map((s) => (
-            <Link
-              key={s.filtre}
-              href={`/admin/siparisler?filtre=${s.filtre}`}
-              prefetch={false}
-              className={cn(
-                'rounded-md border px-3 py-1.5 text-[12.5px] font-semibold',
-                s.filtre === filtre
-                  ? 'border-brand-600 bg-brand-50 text-brand-700'
-                  : 'border-ink-200 bg-white text-ink-700 hover:border-brand-300',
-              )}
-            >
+            <FilterPill key={s.filtre} href={`/admin/siparisler?filtre=${s.filtre}`} active={s.filtre === filtre}>
               {s.etiket}
-            </Link>
+            </FilterPill>
           ))}
         </nav>
       ) : null}
@@ -99,13 +89,13 @@ export default async function AdminSiparislerSayfasi({
             <Td>{formatDateTime(o.created_at)}</Td>
             <Td>
               <span className="block font-medium text-ink-900">{o.full_name}</span>
-              <span className="text-[12px] text-ink-500">{o.ship_city} · {o.phone}</span>
+              <span className="text-[12px] text-ink-400">{o.ship_city} · {o.phone}</span>
             </Td>
             <Td align="right">{o.adet}</Td>
             <Td align="right">
               <b className="font-semibold text-ink-900">{kurus(o.total_kurus)}</b>
               {o.paid_total_kurus && o.paid_total_kurus !== o.total_kurus ? (
-                <span className="block text-[11.5px] text-ink-500">çekilen {kurus(o.paid_total_kurus)}</span>
+                <span className="block text-[11.5px] text-ink-400">çekilen {kurus(o.paid_total_kurus)}</span>
               ) : null}
             </Td>
             <Td>{o.shipping_payer === 'SATICI' ? 'Ücretsiz' : 'Alıcı öder'}</Td>

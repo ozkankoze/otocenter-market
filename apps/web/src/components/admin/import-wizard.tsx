@@ -128,7 +128,7 @@ export function ImportWizard({ sources }: { sources: Source[] }) {
           <p className="text-[15px] font-semibold text-ink-900">
             {file ? file.name : 'XLSX veya CSV dosyanızı sürükleyin'}
           </p>
-          <p className="mx-auto mt-1.5 max-w-[460px] text-[12.5px] text-ink-500">
+          <p className="mx-auto mt-1.5 max-w-[460px] text-[12.5px] text-ink-400">
             {file
               ? `${(file.size / 1024).toLocaleString('tr-TR', { maximumFractionDigits: 0 })} KB · kaynak seçip devam edin`
               : 'Sayfa adları: KATEGORILER · ARAC_AGACI · URUNLER · FIYAT_STOK · OEM_CAPRAZ · UYUMLULUK'}
@@ -175,7 +175,7 @@ export function ImportWizard({ sources }: { sources: Source[] }) {
               ))}
             </select>
           </label>
-          <p className="mt-2 max-w-[560px] text-[12px] leading-relaxed text-ink-500">
+          <p className="mt-2 max-w-[560px] text-[12px] leading-relaxed text-ink-400">
             Kaynak, iddiaların sahibidir. Çözümleme motoru iki kaynak çeliştiğinde
             güven seviyesine bakar; MANUAL kaynak her zaman kazanır. Yanlış kaynak
             seçimi uyumluluk sonuçlarını doğrudan etkiler.
@@ -192,8 +192,8 @@ export function ImportWizard({ sources }: { sources: Source[] }) {
           {busy === 'upload' ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : null}
           {busy === 'upload' ? 'Doğrulanıyor…' : 'Yükle ve doğrula'}
         </button>
-        <p className="mt-2 text-[12px] text-ink-500">
-          Bu adım production tablolarına <b className="font-semibold text-ink-700">hiçbir şey yazmaz</b>.
+        <p className="mt-2 text-[12px] text-ink-400">
+          Bu adım production tablolarına <b className="font-semibold text-ink-800">hiçbir şey yazmaz</b>.
           Dosya okunur, satır satır doğrulanır ve size özet gösterilir.
         </p>
       </div>
@@ -262,7 +262,7 @@ export function ImportWizard({ sources }: { sources: Source[] }) {
       {blocking ? (
         <div className="mb-5 rounded-lg border border-[#F3D4CF] bg-[#FDF1EF] px-4 py-3 text-[13px] text-danger">
           <b className="font-semibold">Zorunlu sütunlar eksik.</b>
-          <ul className="mt-1 list-inside list-disc text-[12.5px] text-ink-700">
+          <ul className="mt-1 list-inside list-disc text-[12.5px] text-ink-800">
             {preview.missingRequiredHeaders.map((m) => (
               <li key={m.sheet}>
                 {m.sheet}: {m.headers.join(', ')}
@@ -366,11 +366,11 @@ export function ImportWizard({ sources }: { sources: Source[] }) {
           onClick={() => void cancel()}
           disabled={busy !== null}
           data-testid="import-cancel"
-          className="h-11 rounded-md border border-ink-200 bg-white px-5 text-[13.5px] font-medium text-ink-700 transition-colors hover:border-brand-300 disabled:opacity-40"
+          className="h-11 rounded-md border border-ink-200 bg-white px-5 text-[13.5px] font-medium text-ink-800 transition-colors hover:border-brand-300 disabled:opacity-40"
         >
           Vazgeç
         </button>
-        <span className="text-[12px] text-ink-500">
+        <span className="text-[12px] text-ink-400">
           Onaylayana kadar production tablolarına hiçbir şey yazılmadı.
         </span>
       </div>
@@ -398,7 +398,7 @@ function Steps({ active }: { active: number }) {
           >
             {i + 1}
           </span>
-          <span className={i === active ? 'font-semibold text-ink-900' : 'text-ink-500'}>{s}</span>
+          <span className={i === active ? 'font-semibold text-ink-900' : 'text-ink-400'}>{s}</span>
           {i < steps.length - 1 ? <span className="mx-1 text-ink-200">→</span> : null}
         </li>
       ))}
@@ -425,7 +425,7 @@ function Tile({
   }[tone]
   return (
     <div className="rounded-lg border border-ink-100 bg-white px-3 py-2.5" data-testid={testId}>
-      <span className="block text-[10.5px] font-semibold tracking-wider text-ink-500 uppercase">
+      <span className="block text-[10.5px] font-semibold tracking-wider text-ink-400 uppercase">
         {label}
       </span>
       <b className={cn('mt-0.5 block text-[20px] leading-tight font-bold', cls)}>{fmt(value)}</b>
@@ -449,7 +449,7 @@ function Th({ children, align }: { children: React.ReactNode; align?: 'right' })
 function Num({ v, tone }: { v: number; tone?: 'good' | 'warn' | 'bad' }) {
   const cls = tone
     ? { good: 'text-accent-700', warn: 'text-warning', bad: 'text-danger' }[tone]
-    : 'text-ink-700'
+    : 'text-ink-800'
   return <td className={cn('ocm-code px-4 py-2.5 text-right text-[12px]', cls)}>{fmt(v)}</td>
 }
 
@@ -474,7 +474,7 @@ function Notice({
       ) : (
         <Info size={16} className="mt-0.5 shrink-0 text-brand-600" aria-hidden="true" />
       )}
-      <div className="text-[12.5px] text-ink-700">
+      <div className="text-[12.5px] text-ink-800">
         <b className="block text-[13px] font-semibold text-ink-900">{title}</b>
         <div className="mt-1">{children}</div>
       </div>
@@ -506,10 +506,10 @@ function ProblemTable({
           <tbody>
             {rows.map((r, i) => (
               <tr key={`${r.rowNo}-${i}`} className="border-b border-ink-50 last:border-0">
-                <td className="w-[130px] px-4 py-2 text-ink-500">{r.sheetTitle}</td>
+                <td className="w-[130px] px-4 py-2 text-ink-400">{r.sheetTitle}</td>
                 <td className="ocm-code w-[80px] px-2 py-2 text-[11.5px]">satır {r.rowNo}</td>
-                <td className="ocm-code w-[190px] px-2 py-2 text-[11px] text-ink-500">{r.code}</td>
-                <td className={cn('px-4 py-2', tone === 'bad' ? 'text-danger' : 'text-ink-700')}>
+                <td className="ocm-code w-[190px] px-2 py-2 text-[11px] text-ink-400">{r.code}</td>
+                <td className={cn('px-4 py-2', tone === 'bad' ? 'text-danger' : 'text-ink-800')}>
                   {r.message}
                 </td>
               </tr>
