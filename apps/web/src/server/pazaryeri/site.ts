@@ -1,5 +1,5 @@
 import 'server-only'
-import { db, siparisListesi } from '@ocm/db'
+import { db, siparisListesi, sql } from '@ocm/db'
 import type { KanalSonucu, OrtakDurum, PazaryeriSiparis } from './ortak'
 
 /** Sitenin kendi siparişleri, pazaryeri siparişleriyle aynı biçimde. */
@@ -33,6 +33,24 @@ export async function siteSiparisleri(): Promise<KanalSonucu> {
         link: `/admin/siparisler/${o.order_no}`,
         adetOzet: o.adet,
       }))
+    // Kalemler: kârlılıkta desi/kargo tahmini ve listede ürün kodu için
+    const nolar = siparisler.map((x) => x.siparisNo)
+    if (nolar.length) {
+      const kalemler = await sql<{ order_no: string; sku: string; product_title: string; quantity: number; line_total_kurus: string }>`
+        SELECT o.order_no, i.sku, i.product_title, i.quantity, i.line_total_kurus
+        FROM order_item i JOIN customer_order o ON o.id = i.order_id
+        WHERE o.order_no = ANY(${nolar}::text[])
+        ORDER BY i.id`.execute(db)
+      const bySip = new Map(siparisler.map((x) => [x.siparisNo, x]))
+      for (const k of kalemler.rows) {
+        bySip.get(k.order_no)?.kalemler.push({
+          ad: k.product_title,
+          kod: k.sku,
+          adet: Number(k.quantity),
+          tutar: Number(k.line_total_kurus) / 100,
+        })
+      }
+    }
     return { kanal: 'SITE', yapilandirildi: true, hata: null, siparisler }
   } catch (e) {
     return { kanal: 'SITE', yapilandirildi: true, hata: (e as Error).message, siparisler: [] }

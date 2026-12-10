@@ -11,6 +11,7 @@ import {
   Menu,
   Package,
   ShoppingBag,
+  TrendingUp,
   Tags,
   TriangleAlert,
   type LucideIcon,
@@ -20,6 +21,7 @@ import { cn } from '@/lib/utils'
 export const ADMIN_NAV: ReadonlyArray<{ href: string; label: string; group: string; icon: LucideIcon }> = [
   { href: '/admin', label: 'Genel Bakış', group: 'Genel', icon: LayoutDashboard },
   { href: '/admin/tum-siparisler', label: 'Tüm Siparişler', group: 'Satış', icon: ShoppingBag },
+  { href: '/admin/karlilik', label: 'Kârlılık', group: 'Satış', icon: TrendingUp },
   { href: '/admin/siparisler', label: 'Site Siparişleri', group: 'Satış', icon: ClipboardList },
   { href: '/admin/urunler', label: 'Ürünler', group: 'Katalog', icon: Package },
   { href: '/admin/kategoriler', label: 'Kategoriler', group: 'Katalog', icon: FolderTree },

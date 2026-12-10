@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { ArrowRight, Banknote, CalendarDays, Clock, PackageCheck, Truck } from 'lucide-react'
+import { ArrowRight, Banknote, CalendarDays, Clock, PackageCheck, TrendingUp, Truck } from 'lucide-react'
 import { requireAdmin } from '@/server/admin/auth'
 import { getDashboardStats } from '@/server/admin/queries'
 import { DataTable, PageHeader, Panel, StatTile, StatusPill, Td } from '@/components/admin/shell'
@@ -8,6 +8,7 @@ import { formatDateTime } from '@/lib/utils'
 import { trendyolSiparisleri } from '@/server/pazaryeri/trendyol'
 import { hepsiburadaSiparisleri } from '@/server/pazaryeri/hepsiburada'
 import { siteSiparisleri } from '@/server/pazaryeri/site'
+import { alisTutarlari, karHesapla, maliyetAnahtari } from '@/server/pazaryeri/kar'
 import type { Kanal, PazaryeriSiparis } from '@/server/pazaryeri/ortak'
 
 const gunAnahtari = (d: Date) =>
@@ -41,6 +42,17 @@ export default async function AdminDashboard() {
     bagli: kanallar.find((x) => x.kanal === k)?.yapilandirildi ?? false,
     ...ozet(siparisler.filter((x) => x.kanal === k && x.tarih.getTime() >= yediGunOnce)),
   }))
+  const karAdaylari = siparisler.filter(
+    (x) => x.durum !== 'IPTAL' && x.durum !== 'IADE' && x.tarih.getTime() >= Date.now() - 14 * 24 * 60 * 60 * 1000,
+  )
+  const alislar = await alisTutarlari(karAdaylari)
+  let netKar = 0
+  let alisEksik = 0
+  for (const x of karAdaylari) {
+    const a = alislar.get(maliyetAnahtari(x.kanal, x.siparisNo))
+    if (a === undefined) alisEksik++
+    else netKar += karHesapla(x, a).netKar ?? 0
+  }
   const enYuksekCiro = Math.max(1, ...kanalOzet.map((k) => k.ciro))
   const shown = s.verified + s.sourced
   const notShown = s.conflicted + s.incompatible
@@ -63,7 +75,7 @@ export default async function AdminDashboard() {
         }
       />
 
-      <div className="mb-6 grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <div className="mb-6 grid grid-cols-2 gap-3 xl:grid-cols-5">
         <StatTile label="Bugün" value={bugunku.adet} hint={`${tl(bugunku.ciro)} satış`} tone="brand" icon={CalendarDays} />
         <StatTile label="Son 7 gün" value={tl(haftalik.ciro)} hint={`${haftalik.adet} sipariş`} tone="good" icon={Banknote} />
         <StatTile
@@ -73,6 +85,14 @@ export default async function AdminDashboard() {
           tone={hazir ? 'warn' : 'default'}
           icon={Clock}
           href="/admin/tum-siparisler?durum=HAZIRLANACAK&kanal=HEPSI"
+        />
+        <StatTile
+          label="Net kâr · 14 gün"
+          value={tl(netKar)}
+          hint={alisEksik ? `${alisEksik} siparişin alışı eksik` : 'Tüm alışlar girildi'}
+          tone={alisEksik ? 'warn' : netKar >= 0 ? 'good' : 'bad'}
+          icon={TrendingUp}
+          href="/admin/karlilik"
         />
         <StatTile
           label="Kargoda"
