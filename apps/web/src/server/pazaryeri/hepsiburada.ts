@@ -9,9 +9,23 @@ import { jsonGetir, metin, onbellekli, sayi, sec, tarih, type KanalSonucu, type 
  *   HB_SERVICE_KEY   Servis anahtarı (HB satıcı paneli → Entegrasyon / Bilgilerim)
  *   HB_USER_AGENT    Geliştirici/entegratör kullanıcı adı (HB'nin istediği User-Agent)
  *   HB_API_USERNAME  (opsiyonel) Basic kullanıcı adı; boşsa HB_MERCHANT_ID kullanılır
+ *   HB_ORTAM         (opsiyonel) "test" → SIT ortamı
+ *
+ * Test ortamında doğrulanan yanıt biçimi (Aralık 2026):
+ *   /orders/merchantid/{m}   → { totalCount, items: [satır…] }  satır: orderNumber, orderDate,
+ *       name, merchantSKU, quantity, totalPrice{amount}, customerName, shippingAddress{city,town},
+ *       status ("Open"), cargoCompany, deci, commission{amount}
+ *   /packages/merchantid/{m} → [paket…]  paket: packageNumber, status, customerName,
+ *       shippingCity, shippingTown, cargoCompany, barcode, items[ orderNumber, productName,
+ *       merchantSku, quantity, totalPrice{amount}, orderDate ]
+ *   Paket listeleri sayfa başına en fazla 10 kayıt döndürür.
  */
 
-const TABAN = 'https://oms-external.hepsiburada.com'
+/** HB_ORTAM=test → Hepsiburada test (SIT) ortamı */
+const TABAN =
+  process.env.HB_ORTAM?.trim().toLowerCase() === 'test'
+    ? 'https://oms-external-sit.hepsiburada.com'
+    : 'https://oms-external.hepsiburada.com'
 
 function ayarlar() {
   const merchantId = process.env.HB_MERCHANT_ID?.trim()
@@ -116,14 +130,23 @@ export async function hepsiburadaSiparisleri(tazele = false): Promise<KanalSonuc
       }
       const hedef = new Map<string, PazaryeriSiparis>()
       const hatalar: string[] = []
+      // Paket uçları sayfa başına en fazla 10 kayıt veriyor; 5 sayfaya kadar gezilir.
+      const sayfali = async (yol: string) => {
+        const tum: Record<string, unknown>[] = []
+        for (let sayfa = 0; sayfa < 5; sayfa++) {
+          const veri = await jsonGetir(`${TABAN}${yol}?offset=${sayfa * 10}&limit=10`, headers)
+          const kayit = listele(veri)
+          tum.push(...kayit)
+          if (kayit.length < 10) break
+        }
+        return tum
+      }
       const sonuclar = await Promise.allSettled(
-        UCLAR.map((u) =>
-          jsonGetir(`${TABAN}${u.yol.replace('{m}', encodeURIComponent(a.merchantId))}?offset=0&limit=100`, headers),
-        ),
+        UCLAR.map((u) => sayfali(u.yol.replace('{m}', encodeURIComponent(a.merchantId)))),
       )
       sonuclar.forEach((r, i) => {
         const u = UCLAR[i]!
-        if (r.status === 'fulfilled') kayitlariTopla(listele(r.value), u.durum, hedef)
+        if (r.status === 'fulfilled') kayitlariTopla(r.value, u.durum, hedef)
         else if (u.zorunlu) hatalar.push((r.reason as Error).message)
       })
       return {
