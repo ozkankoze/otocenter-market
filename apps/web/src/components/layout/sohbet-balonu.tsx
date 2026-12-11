@@ -28,6 +28,18 @@ const ODEME_YOLLARI = ['/sepet', '/odeme']
 const YAZDI = 'ocm.destek.var'
 const KARSILAMA =
   'Hoş geldiniz! 👋 Aradığınız ürün için yardımcı olmamı ister misiniz? Aracınızın marka, model ve motorunu ya da parça kodunu yazmanız yeterli.'
+/** Canlı destek saatleri (İstanbul): bu aralığın dışında balon WhatsApp'a yönlendirir. */
+const MESAI_BASLA = 9
+const MESAI_BITIS = 17
+const MESAI = `${String(MESAI_BASLA).padStart(2, '0')}:00–${MESAI_BITIS}:00`
+const CEVRIMDISI_METIN = `Şu an çevrimdışıyız (${MESAI} arası hizmet veriyoruz). WhatsApp'tan yazabilirsiniz; mesajınızı tek tıkla oraya aktarabilirsiniz.`
+
+function mesaiDisi(): boolean {
+  const saatStr = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hour12: false, timeZone: 'Europe/Istanbul' }).format(new Date())
+  const h = Number(saatStr) % 24
+  return h >= MESAI_BITIS || h < MESAI_BASLA
+}
+
 /** Otomatik karşılama: sitede bu kadar kaldıktan sonra balonun üstünde açılır. */
 const KARSILAMA_GECIKME_MS = 8_000
 const KARSILAMA_KAPATILDI = 'ocm.destek.karsilama' // kapatılınca 1 gün tekrar gösterilmez
@@ -62,6 +74,9 @@ export function SohbetBalonu() {
   const [hata, setHata] = React.useState<string | null>(null)
   const [okunmamis, setOkunmamis] = React.useState(0)
   const [davet, setDavet] = React.useState(false)
+  const [cevrimdisi, setCevrimdisi] = React.useState(false)
+  /** Mesai dışında yazılan mesajlar — sunucuya gitmez, WhatsApp'a aktarılır */
+  const [disMesajlar, setDisMesajlar] = React.useState<string[]>([])
   /** Yöneticinin kendiliğinden attığı (ziyaretçi açmadan gelen) son mesaj — kartta gösterilir. */
   const [yaziyor, setYaziyor] = React.useState(false)
   const [onizleme, setOnizleme] = React.useState<string | null>(null)
@@ -146,14 +161,21 @@ export function SohbetBalonu() {
     return () => clearInterval(t)
   }, [izle, cek])
 
+  React.useEffect(() => {
+    const kontrol = () => setCevrimdisi(mesaiDisi())
+    kontrol()
+    const t = setInterval(kontrol, 60_000)
+    return () => clearInterval(t)
+  }, [])
+
   // Otomatik karşılama mesajı: daha önce yazmamış ve son 1 günde kapatmamış ziyaretçiye
   React.useEffect(() => {
-    if (odemeAdimi || acik || depoOku(YAZDI) === '1') return
+    if (odemeAdimi || acik || cevrimdisi || depoOku(YAZDI) === '1') return
     const kapatma = Number(depoOku(KARSILAMA_KAPATILDI) ?? 0)
     if (Date.now() - kapatma < GUN_MS) return
     const t = setTimeout(() => setDavet(true), KARSILAMA_GECIKME_MS)
     return () => clearTimeout(t)
-  }, [odemeAdimi, acik])
+  }, [odemeAdimi, acik, cevrimdisi])
 
   function davetiKapat() {
     setDavet(false)
@@ -180,6 +202,11 @@ export function SohbetBalonu() {
     e.preventDefault()
     const m = metin.trim()
     if (!m || gonderiliyor) return
+    if (cevrimdisi) {
+      setDisMesajlar((l) => [...l, m])
+      setMetin('')
+      return
+    }
     setGonderiliyor(true)
     setHata(null)
     try {
@@ -216,11 +243,20 @@ export function SohbetBalonu() {
           <header className="flex items-start gap-3 bg-brand-700 px-4 py-3.5 text-white">
             <span className="relative mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-[12px] font-bold">
               OC
-              <span className="absolute right-0 bottom-0 h-2.5 w-2.5 rounded-full bg-[#3ddc84] ring-2 ring-brand-700" />
+              <span
+                className={cn(
+                  'absolute right-0 bottom-0 h-2.5 w-2.5 rounded-full ring-2 ring-brand-700',
+                  cevrimdisi ? 'bg-ink-400' : 'bg-[#3ddc84]',
+                )}
+              />
             </span>
             <div className="min-w-0 flex-1">
               <b className="block text-[14.5px] font-semibold">Canlı Destek</b>
-              <span className="block text-[12px] text-white/75">Genellikle birkaç dakika içinde yanıtlıyoruz</span>
+              <span className="block text-[12px] text-white/75">
+                {cevrimdisi
+                  ? `Şu an çevrimdışıyız · ${MESAI} arası`
+                  : 'Genellikle birkaç dakika içinde yanıtlıyoruz'}
+              </span>
             </div>
             <button
               type="button"
@@ -235,7 +271,7 @@ export function SohbetBalonu() {
           <div className="flex-1 space-y-2.5 overflow-y-auto bg-ink-25 px-3.5 py-4">
             {liste[0]?.gonderen !== 'ADMIN' ? (
               <div className="max-w-[85%] rounded-2xl rounded-tl-sm bg-white px-3.5 py-2.5 text-[13.5px] leading-relaxed text-ink-800 shadow-xs">
-                {KARSILAMA}
+                {cevrimdisi ? CEVRIMDISI_METIN : KARSILAMA}
               </div>
             ) : null}
             {liste.map((m) => (
@@ -254,6 +290,28 @@ export function SohbetBalonu() {
                   </span>
                 </div>
               </div>
+            ))}
+            {disMesajlar.map((m, i) => (
+              <React.Fragment key={`dis-${i}`}>
+                <div className="flex justify-end">
+                  <div className="max-w-[85%] rounded-2xl rounded-tr-sm bg-brand-700 px-3.5 py-2 text-[13.5px] leading-relaxed whitespace-pre-wrap text-white shadow-xs">
+                    {m}
+                  </div>
+                </div>
+                <div className="flex justify-start">
+                  <div className="max-w-[85%] rounded-2xl rounded-tl-sm bg-white px-3.5 py-2.5 text-[13.5px] leading-relaxed text-ink-800 shadow-xs">
+                    Şu an çevrimdışıyız. Mesajınızı WhatsApp&apos;tan iletirseniz en kısa sürede dönüş yaparız.
+                    <a
+                      href={`${SITE.whatsappHref}?text=${encodeURIComponent(m)}`}
+                      target="_blank"
+                      rel={DIS_BAGLANTI_REL}
+                      className="mt-2 flex items-center justify-center gap-1.5 rounded-lg bg-[#25D366] px-3 py-2 text-[13px] font-semibold text-white hover:bg-[#1EBE5B]"
+                    >
+                      <MessageCircle size={15} /> Bu mesajı WhatsApp&apos;tan gönder
+                    </a>
+                  </div>
+                </div>
+              </React.Fragment>
             ))}
             {yaziyor ? (
               <div className="flex justify-start" aria-live="polite">
@@ -276,7 +334,7 @@ export function SohbetBalonu() {
           </div>
 
           <form onSubmit={gonder} className="border-t border-ink-100 bg-white p-3">
-            {ilkMesaj ? (
+            {ilkMesaj && !cevrimdisi ? (
               <input
                 value={telefon}
                 onChange={(e) => setTelefon(e.target.value)}
