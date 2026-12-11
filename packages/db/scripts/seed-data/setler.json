@@ -14516,5 +14516,201 @@
     "yil_son": "03/09"
    }
   ]
+ },
+ {
+  "ad": "3'lü Filtre Seti - Fiat Egea / Tipo 1.4 Fire 95 HP",
+  "icerik": [
+   {
+    "tur": "Yağ filtresi",
+    "kod": "W 610/3"
+   },
+   {
+    "tur": "Hava filtresi",
+    "kod": "C 25 033"
+   },
+   {
+    "tur": "Polen filtresi",
+    "kod": "CU 2040"
+   }
+  ],
+  "araclar": [
+   {
+    "marka": "Fiat",
+    "seri": "Egea / Tipo (356)",
+    "model": "1.4 Fire",
+    "motor_kodu": "",
+    "hp": 95,
+    "yil_ilk": "06/15",
+    "yil_son": ""
+   }
+  ]
+ },
+ {
+  "ad": "3'lü Filtre Seti - Fiat Egea / Tipo 1.3 Multijet 95 HP",
+  "icerik": [
+   {
+    "tur": "Yağ filtresi",
+    "kod": "HU 712/11 x"
+   },
+   {
+    "tur": "Hava filtresi",
+    "kod": "C 25 033"
+   },
+   {
+    "tur": "Polen filtresi",
+    "kod": "CU 2040"
+   }
+  ],
+  "araclar": [
+   {
+    "marka": "Fiat",
+    "seri": "Egea / Tipo (356)",
+    "model": "1.3 Multijet",
+    "motor_kodu": "",
+    "hp": 95,
+    "yil_ilk": "06/15",
+    "yil_son": ""
+   }
+  ]
+ },
+ {
+  "ad": "3'lü Filtre Seti - Fiat Egea / Tipo 1.6 Multijet 120 HP",
+  "icerik": [
+   {
+    "tur": "Yağ filtresi",
+    "kod": "HU 8006 z"
+   },
+   {
+    "tur": "Hava filtresi",
+    "kod": "C 25 033"
+   },
+   {
+    "tur": "Polen filtresi",
+    "kod": "CU 2040"
+   }
+  ],
+  "araclar": [
+   {
+    "marka": "Fiat",
+    "seri": "Egea / Tipo (356)",
+    "model": "1.6 Multijet",
+    "motor_kodu": "",
+    "hp": 120,
+    "yil_ilk": "06/15",
+    "yil_son": ""
+   }
+  ]
+ },
+ {
+  "ad": "3'lü Filtre Seti - Fiat Egea / Tipo 1.4 T-Jet 120 HP",
+  "icerik": [
+   {
+    "tur": "Yağ filtresi",
+    "kod": "HU 713/1 x"
+   },
+   {
+    "tur": "Hava filtresi",
+    "kod": "C 25 033"
+   },
+   {
+    "tur": "Polen filtresi",
+    "kod": "CU 2040"
+   }
+  ],
+  "araclar": [
+   {
+    "marka": "Fiat",
+    "seri": "Egea / Tipo (356)",
+    "model": "1.4 T-Jet",
+    "motor_kodu": "",
+    "hp": 120,
+    "yil_ilk": "06/15",
+    "yil_son": ""
+   }
+  ]
+ },
+ {
+  "ad": "3'lü Filtre Seti - Fiat Egea / Tipo 1.6 E-Torq 110 HP",
+  "icerik": [
+   {
+    "tur": "Yağ filtresi",
+    "kod": "HU 816/2 x"
+   },
+   {
+    "tur": "Hava filtresi",
+    "kod": "C 25 033"
+   },
+   {
+    "tur": "Polen filtresi",
+    "kod": "CU 2040"
+   }
+  ],
+  "araclar": [
+   {
+    "marka": "Fiat",
+    "seri": "Egea / Tipo (356)",
+    "model": "1.6 E-Torq",
+    "motor_kodu": "",
+    "hp": 110,
+    "yil_ilk": "06/15",
+    "yil_son": ""
+   }
+  ]
+ },
+ {
+  "ad": "3'lü Filtre Seti - Fiat Egea / Tipo 1.0 Firefly 100 HP",
+  "icerik": [
+   {
+    "tur": "Yağ filtresi",
+    "kod": "W 79"
+   },
+   {
+    "tur": "Hava filtresi",
+    "kod": "C 27 046"
+   },
+   {
+    "tur": "Polen filtresi",
+    "kod": "CU 2040"
+   }
+  ],
+  "araclar": [
+   {
+    "marka": "Fiat",
+    "seri": "Egea / Tipo (356)",
+    "model": "1.0 Firefly",
+    "motor_kodu": "",
+    "hp": 100,
+    "yil_ilk": "01/21",
+    "yil_son": ""
+   }
+  ]
+ },
+ {
+  "ad": "3'lü Filtre Seti - Fiat Egea / Tipo 1.5 Hybrid 130 HP",
+  "icerik": [
+   {
+    "tur": "Yağ filtresi",
+    "kod": "W 79"
+   },
+   {
+    "tur": "Hava filtresi",
+    "kod": "C 31 028"
+   },
+   {
+    "tur": "Polen filtresi",
+    "kod": "CU 2040"
+   }
+  ],
+  "araclar": [
+   {
+    "marka": "Fiat",
+    "seri": "Egea / Tipo (356)",
+    "model": "1.5 Hybrid",
+    "motor_kodu": "",
+    "hp": 130,
+    "yil_ilk": "01/22",
+    "yil_son": ""
+   }
+  ]
  }
 ]
