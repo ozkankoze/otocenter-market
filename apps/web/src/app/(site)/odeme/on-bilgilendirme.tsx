@@ -58,8 +58,8 @@ export function OnBilgilendirme({
         <h3 className="font-semibold text-ink-900">4. Kargo ve teslimat</h3>
         <p>
           {sepet.kargoOdeyen === 'SATICI'
-            ? 'Sipariş tutarı 500 ₺ ve üzerinde olduğu için kargo bedeli Satıcı’ya aittir; Alıcı’dan kargo ücreti alınmaz.'
-            : 'Sipariş tutarı 500 ₺’nin altında olduğu için gönderi ALICI ÖDEMELİ yapılır: kargo bedeli teslimat sırasında Alıcı tarafından kargo firmasına ödenir ve yukarıdaki toplam tutara dahil değildir.'}{' '}
+            ? 'Sipariş tutarı 5.000 ₺ ve üzerinde olduğu için kargo bedeli Satıcı’ya aittir; Alıcı’dan kargo ücreti alınmaz.'
+            : 'Sipariş tutarı 5.000 ₺’nin altında olduğu için gönderi ALICI ÖDEMELİ yapılır: kargo bedeli teslimat sırasında Alıcı tarafından kargo firmasına ödenir ve yukarıdaki toplam tutara dahil değildir.'}{' '}
           Stokta bulunan ürünler, ödemesi saat 16:00’ya kadar tamamlanan siparişlerde aynı gün kargoya
           verilir. Teslim süresi yasal azami süre olan 30 günü aşamaz.
         </p>

@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { ExternalLink, LogOut } from 'lucide-react'
 import { db } from '@ocm/db'
 import { AdminMobileNav, AdminSidebar } from '@/components/admin/shell'
+import { DestekBildirici } from '@/components/admin/destek-bildirici'
 import { getAdminSession } from '@/server/admin/auth'
 import { okunmamisToplam } from '@/server/destek'
 
@@ -52,6 +53,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           </Link>
 
           <div className="ml-auto flex items-center gap-3">
+            <DestekBildirici ilk={destek} />
             <div className="hidden text-right leading-tight sm:block">
               <b className="block text-[13px] font-semibold text-ink-900">{session.name}</b>
               <span className="text-[11.5px] text-ink-400">{session.email}</span>

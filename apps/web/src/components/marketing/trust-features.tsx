@@ -23,8 +23,8 @@ const FEATURES = [
   },
   {
     icon: Truck,
-    title: 'Hızlı Kargo',
-    text: "Saat 16:00'ya kadar verilen stoklu siparişler aynı gün kargoya teslim edilir.",
+    title: 'Ücretsiz ve Hızlı Kargo',
+    text: "5.000 ₺ ve üzeri siparişlerde kargo bizden. Saat 16:00'ya kadar verilen stoklu siparişler aynı gün kargoda.",
   },
   {
     icon: MessageCircle,

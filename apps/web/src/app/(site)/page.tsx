@@ -23,7 +23,7 @@ import {
   getSetProductsCached,
 } from '@/server/catalog-queries'
 import { ProductCard } from '@/components/product/product-card'
-import { Check, Package } from 'lucide-react'
+import { Check, Package, Truck } from 'lucide-react'
 import type { ProductCardData } from '@/features/catalog/product-types'
 import { getSellingBrandsCached } from '@/server/brand-queries'
 import { formatCount } from '@/lib/utils'
@@ -123,6 +123,30 @@ export default async function HomePage() {
             </div>
           ) : null}
         </div>
+      </div>
+
+      {/* Ücretsiz kargo — öne çıkan şerit */}
+      <div className="ocm-container mt-6">
+        <Link
+          href="/filtreler/set-urunler"
+          prefetch={false}
+          className="group flex flex-col items-start gap-3 overflow-hidden rounded-xl bg-gradient-to-r from-accent-700 to-accent-600 px-5 py-4 text-white shadow-md sm:flex-row sm:items-center sm:px-7 sm:py-5"
+        >
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/15">
+            <Truck size={26} aria-hidden="true" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <b className="block text-[19px] leading-tight font-bold tracking-tight sm:text-[22px]">
+              5.000 ₺ ve üzeri siparişlerde KARGO ÜCRETSİZ
+            </b>
+            <span className="mt-1 block text-[13.5px] text-white/85">
+              Filtre setleriyle hem %5 indirim kazanın hem ücretsiz kargo sınırına kolayca ulaşın.
+            </span>
+          </span>
+          <span className="inline-flex shrink-0 items-center rounded-lg bg-white px-4 py-2 text-[13.5px] font-semibold text-accent-700 transition-transform group-hover:translate-x-0.5">
+            Setleri incele →
+          </span>
+        </Link>
       </div>
 
       {/* Set Ürünler — ana sayfada öne çıkarılan vitrin */}

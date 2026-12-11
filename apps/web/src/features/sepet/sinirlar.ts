@@ -9,4 +9,4 @@
  */
 export const SATIR_ADET_SINIRI = 99
 export const SEPET_SATIR_SINIRI = 50
-export const UCRETSIZ_KARGO_ESIGI_KURUS = 50_000
+export const UCRETSIZ_KARGO_ESIGI_KURUS = 500_000

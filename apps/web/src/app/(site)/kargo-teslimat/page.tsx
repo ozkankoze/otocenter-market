@@ -8,7 +8,7 @@ import type { Crumb } from '@/components/ui/breadcrumb'
 export const metadata: Metadata = {
   title: 'Kargo & Teslimat',
   description:
-    'Oto Center Market kargo ve teslimat koşulları: 500 ₺ üzeri ücretsiz kargo, 16:00’ya kadar verilen stoklu siparişlerde aynı gün sevkiyat.',
+    'Oto Center Market kargo ve teslimat koşulları: 5.000 ₺ üzeri ücretsiz kargo, 16:00’ya kadar verilen stoklu siparişlerde aynı gün sevkiyat.',
   alternates: { canonical: '/kargo-teslimat' },
 }
 
@@ -26,7 +26,7 @@ export default function ShippingPage() {
 
       <PageBody>
         <div className="grid gap-4 md:grid-cols-3">
-          <Ozet baslik="Ücretsiz kargo sınırı" deger="500 ₺" not="500 ₺ ve üzeri siparişlerde kargo bizden; altı alıcı ödemeli." />
+          <Ozet baslik="Ücretsiz kargo sınırı" deger="5.000 ₺" not="5.000 ₺ ve üzeri siparişlerde kargo bizden; altı alıcı ödemeli." />
           <Ozet baslik="Aynı gün kargo saati" deger="16:00" not="Bu saate kadar verilen ve stokta olan siparişler aynı gün çıkar." />
           <Ozet baslik="Hazırlık süresi" deger="Stoklu ürünlerde aynı gün" not="Tedarik gereken ürünlerde süre ürün sayfasında yazar." />
         </div>
@@ -54,7 +54,7 @@ export default function ShippingPage() {
 
             <h2>Kargo ücreti</h2>
             <p>
-              Sepet tutarı <strong>500 ₺ ve üzerindeyse kargo ücretsizdir</strong>; bedeli biz
+              Sepet tutarı <strong>5.000 ₺ ve üzerindeyse kargo ücretsizdir</strong>; bedeli biz
               öderiz. Bu tutarın altındaki siparişler <strong>alıcı ödemeli</strong> gönderilir: kargo bedeli teslimat sırasında kargo firmasına ödenir, sitede tahsil edilmez. Hangi durumun geçerli olduğu ödeme adımındaki sipariş
               özetinde, siz onaylamadan önce yazar.
             </p>

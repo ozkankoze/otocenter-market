@@ -133,7 +133,7 @@ export function ProductPurchase({
       <ul className="mt-5 space-y-2 border-t border-ink-50 pt-4 text-[12.5px] text-ink-600">
         <li className="flex items-center gap-2">
           <Truck size={14} className="text-ink-400" aria-hidden="true" />
-          500 ₺ üzeri siparişlerde kargo ücretsiz
+          5.000 ₺ üzeri siparişlerde kargo ücretsiz
         </li>
         <li className="flex items-center gap-2">
           <RotateCcw size={14} className="text-ink-400" aria-hidden="true" />

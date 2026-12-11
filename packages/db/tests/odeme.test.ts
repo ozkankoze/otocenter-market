@@ -271,14 +271,14 @@ describe('Sipariş ve ödeme (gerçek PostgreSQL)', () => {
       adet: 2,
     })
     expect(s.araToplamKurus).toBe(32108)
-    expect(s.kargoOdeyen).toBe('ALICI') // 321,08 ₺ < 500 ₺
+    expect(s.kargoOdeyen).toBe('ALICI') // 321,08 ₺ < 5.000 ₺
   })
 
-  it('500 ₺ ve üzeri sepette kargoyu satıcı öder (eşik dahil)', async () => {
-    // 416,67 × 1,20 = 500,004 → 500,00 ₺ = tam eşik
-    const a = await urunEkle('ESIK', 416.67, 5)
+  it('5.000 ₺ ve üzeri sepette kargoyu satıcı öder (eşik dahil)', async () => {
+    // 4166,67 × 1,20 = 5000,004 → 5.000,00 ₺ = tam eşik
+    const a = await urunEkle('ESIK', 4166.67, 5)
     const s = await sepetiFiyatla(db, [{ variantId: a.variantId, adet: 1 }])
-    expect(s.araToplamKurus).toBe(50_000)
+    expect(s.araToplamKurus).toBe(500_000)
     expect(s.kargoOdeyen).toBe('SATICI')
   })
 

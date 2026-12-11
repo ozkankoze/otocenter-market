@@ -14,7 +14,7 @@ export const dynamic = 'force-dynamic' // araç seçimi cookie'ye bağlı
 export const metadata: Metadata = {
   title: 'Kampanyalar',
   description:
-    'Oto Center Market’te geçerli kampanya ve avantajlar: 500 ₺ üzeri kargo ücretsiz, aynı gün kargo, taksit ve toptan alım koşulları.',
+    'Oto Center Market’te geçerli kampanya ve avantajlar: 5.000 ₺ üzeri kargo ücretsiz, aynı gün kargo, taksit ve toptan alım koşulları.',
   alternates: { canonical: '/kampanyalar' },
 }
 
@@ -30,8 +30,8 @@ export const metadata: Metadata = {
 const AVANTAJLAR = [
   {
     icon: Truck,
-    title: '500 ₺ üzeri kargo ücretsiz',
-    text: 'Sepet tutarı 500 ₺ ve üzerindeki siparişlerde kargo ücreti bizden. Tutarın altındaki siparişler alıcı ödemeli gönderilir; kargo bedeli teslimatta kargo firmasına ödenir.',
+    title: '5.000 ₺ üzeri kargo ücretsiz',
+    text: 'Sepet tutarı 5.000 ₺ ve üzerindeki siparişlerde kargo ücreti bizden. Tutarın altındaki siparişler alıcı ödemeli gönderilir; kargo bedeli teslimatta kargo firmasına ödenir.',
     badge: 'Sürekli',
   },
   {

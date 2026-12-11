@@ -88,10 +88,10 @@ const GRUPLAR: Grup[] = [
       },
       {
         q: 'Kargo ücreti ne kadar?',
-        plain: '500 ₺ ve üzeri siparişlerde kargo ücretsizdir. Altındaki siparişler alıcı ödemeli gönderilir; kargo bedeli teslimatta kargo firmasına ödenir.',
+        plain: '5.000 ₺ ve üzeri siparişlerde kargo ücretsizdir. Altındaki siparişler alıcı ödemeli gönderilir; kargo bedeli teslimatta kargo firmasına ödenir.',
         a: (
           <>
-            <strong>500 ₺ ve üzeri</strong> siparişlerde kargo ücretsizdir. Bu tutarın altındaki
+            <strong>5.000 ₺ ve üzeri</strong> siparişlerde kargo ücretsizdir. Bu tutarın altındaki
             siparişler <strong>alıcı ödemeli</strong> gönderilir; kargo bedeli teslimatta kargo
             firmasına ödenir, sitede tahsil edilmez.
           </>

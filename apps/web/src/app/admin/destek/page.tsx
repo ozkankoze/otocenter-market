@@ -83,7 +83,15 @@ export default async function DestekSayfasi({
             Telegram&apos;ı bağla
           </button>
         </form>
-      ) : null}
+      ) : (
+        <form action={telegramBaglaIslem} className="mb-4 flex flex-wrap items-center gap-2 text-[12.5px] text-ink-600">
+          <Bell size={15} className="text-accent-700" />
+          <span>Telegram bildirimleri açık.</span>
+          <button className="font-semibold text-brand-600 hover:underline">
+            Başka sohbete/gruba bağla (önce oraya /start yazın)
+          </button>
+        </form>
+      )}
 
       <div className="mb-5 grid grid-cols-3 gap-2 sm:gap-3">
         <div className="rounded-xl border border-ink-100 bg-white px-4 py-3 shadow-xs">

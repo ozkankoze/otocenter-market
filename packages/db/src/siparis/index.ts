@@ -29,8 +29,8 @@ import {
   type PaytrSepetSatiri,
 } from '../odeme/paytr'
 
-/** 500 ₺ ve üzeri: kargo bedelini SATICI öder; altı: ALICI, teslimatta kargoya. */
-export const UCRETSIZ_KARGO_ESIGI_KURUS = 50_000
+/** 5.000 ₺ ve üzeri: kargo bedelini SATICI öder; altı: ALICI, teslimatta kargoya. */
+export const UCRETSIZ_KARGO_ESIGI_KURUS = 500_000
 
 /** Tek satırda en fazla adet; tek siparişte en fazla satır. Kötüye kullanım sınırı. */
 export const SATIR_ADET_SINIRI = 99

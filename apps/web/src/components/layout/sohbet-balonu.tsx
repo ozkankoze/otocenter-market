@@ -14,6 +14,10 @@ import { MesajMetni } from '@/components/destek/mesaj-metni'
  * cevap buraya gelir. Panel açıkken 4 sn'de bir, kapalıyken (daha önce yazdıysa)
  * 25 sn'de bir yeni mesaj kontrol edilir. WhatsApp bağlantısı panelin içinde.
  *
+ * Otomatik karşılama: hiç yazmamış ziyaretçiye 8 sn sonra balonun üstünde
+ * "Hoş geldiniz, yardımcı olmamı ister misiniz?" kartı açılır (kapatılırsa 1 gün
+ * gösterilmez; sepet/ödemede çıkmaz). Panele kaydedilmez — ziyaretçi yazınca düşer.
+ *
  * Konum: mobilde alt hızlı erişim barının üstünde (bottom-[72px]); sepet ve
  * ödeme adımında mobilde gizlenir (düğmeleri örtmesin).
  */
@@ -22,7 +26,11 @@ type Mesaj = { id: number; gonderen: 'ZIYARETCI' | 'ADMIN'; metin: string; olust
 const ODEME_YOLLARI = ['/sepet', '/odeme']
 const YAZDI = 'ocm.destek.var'
 const KARSILAMA =
-  'Merhaba! Aracınıza uygun filtreyi bulmanıza yardımcı olalım. Marka, model ve motorunuzu ya da aradığınız parça kodunu yazabilirsiniz.'
+  'Hoş geldiniz! 👋 Aradığınız ürün için yardımcı olmamı ister misiniz? Aracınızın marka, model ve motorunu ya da parça kodunu yazmanız yeterli.'
+/** Otomatik karşılama: sitede bu kadar kaldıktan sonra balonun üstünde açılır. */
+const KARSILAMA_GECIKME_MS = 8_000
+const KARSILAMA_KAPATILDI = 'ocm.destek.karsilama' // kapatılınca 1 gün tekrar gösterilmez
+const GUN_MS = 24 * 60 * 60 * 1000
 
 const saat = (iso: string) =>
   new Intl.DateTimeFormat('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' }).format(new Date(iso))
@@ -52,6 +60,7 @@ export function SohbetBalonu() {
   const [gonderiliyor, setGonderiliyor] = React.useState(false)
   const [hata, setHata] = React.useState<string | null>(null)
   const [okunmamis, setOkunmamis] = React.useState(0)
+  const [davet, setDavet] = React.useState(false)
   const sonId = React.useRef(0)
   const alt = React.useRef<HTMLDivElement>(null)
 
@@ -87,8 +96,23 @@ export function SohbetBalonu() {
     return () => clearInterval(t)
   }, [cek])
 
+  // Otomatik karşılama mesajı: daha önce yazmamış ve son 1 günde kapatmamış ziyaretçiye
+  React.useEffect(() => {
+    if (odemeAdimi || acik || depoOku(YAZDI) === '1') return
+    const kapatma = Number(depoOku(KARSILAMA_KAPATILDI) ?? 0)
+    if (Date.now() - kapatma < GUN_MS) return
+    const t = setTimeout(() => setDavet(true), KARSILAMA_GECIKME_MS)
+    return () => clearTimeout(t)
+  }, [odemeAdimi, acik])
+
+  function davetiKapat() {
+    setDavet(false)
+    depoYaz(KARSILAMA_KAPATILDI, String(Date.now()))
+  }
+
   React.useEffect(() => {
     if (!acik) return
+    setDavet(false)
     setOkunmamis(0)
     void cek(true)
     const t = setInterval(() => {
@@ -234,6 +258,34 @@ export function SohbetBalonu() {
         </div>
       ) : null}
 
+      {davet && !acik ? (
+        <div className="relative mb-3 ml-auto w-[min(300px,calc(100vw-32px))] animate-[fadeIn_.3s_ease-out] rounded-2xl rounded-br-sm border border-ink-100 bg-white p-3.5 pr-8 shadow-lg">
+          <button
+            type="button"
+            onClick={davetiKapat}
+            aria-label="Kapat"
+            className="absolute top-2 right-2 rounded-md p-1 text-ink-400 hover:bg-ink-50 hover:text-ink-800"
+          >
+            <X size={15} />
+          </button>
+          <button type="button" onClick={() => setAcik(true)} className="flex items-start gap-2.5 text-left">
+            <span className="relative mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-700 text-[11px] font-bold text-white">
+              OC
+              <span className="absolute right-0 bottom-0 h-2 w-2 rounded-full bg-[#3ddc84] ring-2 ring-white" />
+            </span>
+            <span className="min-w-0">
+              <b className="block text-[13px] font-semibold text-ink-900">Oto Center Market</b>
+              <span className="mt-0.5 block text-[13.5px] leading-snug text-ink-800">
+                Hoş geldiniz! 👋 Aradığınız ürün için yardımcı olmamı ister misiniz?
+              </span>
+              <span className="mt-2 inline-block rounded-lg bg-brand-700 px-3 py-1.5 text-[12.5px] font-semibold text-white">
+                Evet, yazışalım
+              </span>
+            </span>
+          </button>
+        </div>
+      ) : null}
+
       <div className="flex justify-end">
         <button
           type="button"
@@ -248,9 +300,9 @@ export function SohbetBalonu() {
           {!acik ? (
             <span className="hidden pr-5 text-[14px] font-semibold whitespace-nowrap lg:inline">Canlı Destek</span>
           ) : null}
-          {okunmamis > 0 && !acik ? (
+          {(okunmamis > 0 || davet) && !acik ? (
             <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1 text-[11px] font-bold text-white ring-2 ring-white">
-              {okunmamis}
+              {okunmamis || 1}
             </span>
           ) : null}
         </button>

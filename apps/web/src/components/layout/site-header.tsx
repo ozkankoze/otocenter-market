@@ -13,6 +13,7 @@ import {
   ChevronRight,
   Car,
   Check,
+  Truck,
 } from 'lucide-react'
 import { cn, formatCount } from '@/lib/utils'
 import { Logo, LOGO_HEIGHTS } from './logo'
@@ -178,7 +179,15 @@ export function SiteHeader({
                 {l.label}
               </Link>
             ))}
-            <span className="ml-auto inline-flex items-center gap-2">
+            <Link
+              href="/kargo-teslimat"
+              prefetch={false}
+              className="ml-auto inline-flex items-center gap-2 rounded-full bg-accent-600 px-3 py-0.5 font-semibold text-white transition-opacity hover:opacity-90"
+            >
+              <Truck size={13} aria-hidden="true" />
+              5.000 ₺ üzeri kargo ücretsiz
+            </Link>
+            <span className="inline-flex items-center gap-2">
               <Check size={12} className="text-accent-600" aria-hidden="true" />
               Motor kodu seviyesinde uyumluluk
             </span>
@@ -452,12 +461,16 @@ export function SiteHeader({
         className="sticky top-0 z-50 border-b border-ink-100 bg-white lg:hidden"
         data-testid="mobile-header"
       >
-        <div className="bg-brand-800 px-4 py-1.5 text-center text-[11px] text-white/85">
+        <Link
+          href="/kargo-teslimat"
+          prefetch={false}
+          className="block bg-accent-600 px-4 py-1.5 text-center text-[12px] font-semibold text-white"
+        >
           <span className="inline-flex items-center gap-1.5">
-            <Check size={11} className="text-accent-600" aria-hidden="true" />
-            Motor kodu seviyesinde uyumluluk
+            <Truck size={13} aria-hidden="true" />
+            5.000 ₺ üzeri siparişlerde kargo ücretsiz
           </span>
-        </div>
+        </Link>
         <div className="flex h-14 items-center gap-3 px-4">
           <button
             type="button"

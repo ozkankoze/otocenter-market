@@ -82,7 +82,7 @@ export default function DistanceSalesPage() {
               edilir. Kargo süreleri kargo firmasının hizmet ağına bağlıdır.
             </li>
             <li>
-              Sepet tutarı 500 ₺ ve üzerindeki siparişlerde kargo bedeli Satıcı’ya aittir. Bu
+              Sepet tutarı 5.000 ₺ ve üzerindeki siparişlerde kargo bedeli Satıcı’ya aittir. Bu
               tutarın altındaki siparişler <strong>alıcı ödemeli</strong> gönderilir; kargo bedeli
               teslimat sırasında Alıcı tarafından kargo firmasına ödenir ve sitede tahsil edilen
               tutara dahil değildir. Bu durum sipariş onayından önce sipariş özetinde belirtilir.
