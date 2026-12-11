@@ -1,4 +1,6 @@
-import { db, paytrBildirimiIsle } from '@ocm/db'
+import { after } from 'next/server'
+import { db, paytrBildirimiIsle, sql } from '@ocm/db'
+import { kacis, siteAdresi, telegramGonder } from '@/server/telegram'
 import { paytrAyarlari } from '@/server/odeme/ayar'
 
 export const dynamic = 'force-dynamic'
@@ -42,6 +44,26 @@ export async function POST(request: Request) {
 
   try {
     const sonuc = await paytrBildirimiIsle(db, ayar, form)
+    if (sonuc.sonuc === 'PAID' && form.merchant_oid) {
+      const no = form.merchant_oid
+      after(async () => {
+        try {
+          const r = await sql<{ full_name: string; ship_city: string; total_kurus: string; test_mode: boolean; adet: number }>`
+            SELECT o.full_name, o.ship_city, coalesce(o.paid_total_kurus, o.total_kurus)::text AS total_kurus, o.test_mode,
+                   (SELECT coalesce(sum(quantity), 0)::int FROM order_item WHERE order_id = o.id) AS adet
+            FROM customer_order o WHERE o.order_no = ${no}`.execute(db)
+          const o = r.rows[0]
+          if (!o) return
+          const tutar = (Number(o.total_kurus) / 100).toLocaleString('tr-TR', { minimumFractionDigits: 2 })
+          await telegramGonder(
+            `🛒 <b>Yeni site siparişi${o.test_mode ? ' (TEST)' : ''}</b>\n${kacis(o.full_name)} · ${kacis(o.ship_city)}\n` +
+              `${o.adet} ürün · <b>${tutar} ₺</b>\n<a href="${siteAdresi()}/admin/siparisler/${kacis(no)}">Siparişi aç →</a>`,
+          )
+        } catch {
+          /* bildirim ödemeyi etkilemez */
+        }
+      })
+    }
     if (sonuc.sonuc !== 'PAID' && sonuc.sonuc !== 'FAILED' && sonuc.sonuc !== 'DUPLICATE') {
       console.warn(`[odeme] bildirim: ${sonuc.sonuc} · ${form.merchant_oid ?? '-'}`)
     }

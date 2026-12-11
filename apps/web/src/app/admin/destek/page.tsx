@@ -1,11 +1,12 @@
 import Link from 'next/link'
-import { MessageCircle, Send, Smartphone, Users } from 'lucide-react'
+import { Bell, MessageCircle, Send, Smartphone, Users } from 'lucide-react'
 import { requireAdmin } from '@/server/admin/auth'
 import { PageHeader } from '@/components/admin/shell'
 import { OtomatikYenile } from '@/components/admin/otomatik-yenile'
 import { cn, formatDateTime } from '@/lib/utils'
 import { anlikZiyaretciler, gecerliOturum, mesajlar, okunduIsaretle, oturumlar } from '@/server/destek'
-import { cevapGonder, durumDegistir } from './islemler'
+import { cevapGonder, durumDegistir, telegramBaglaIslem } from './islemler'
+import { telegramDurumu } from '@/server/telegram'
 import { MesajMetni } from '@/components/destek/mesaj-metni'
 
 export const dynamic = 'force-dynamic'
@@ -30,11 +31,20 @@ export default async function DestekSayfasi({
   const secili = gecerliOturum(sp.oturum) ? sp.oturum : null
   if (secili) await okunduIsaretle(secili, 'ADMIN')
 
-  const [liste, konusma, anlik] = await Promise.all([
+  const [liste, konusma, anlik, tg] = await Promise.all([
     oturumlar(),
     secili ? mesajlar(secili) : Promise.resolve([]),
     anlikZiyaretciler(),
+    telegramDurumu(),
   ])
+  const TG_MESAJ: Record<string, { metin: string; iyi: boolean }> = {
+    ok: { metin: 'Telegram bağlandı. Telefonunuza deneme mesajı gönderildi.', iyi: true },
+    token: { metin: "Vercel'de TELEGRAM_BOT_TOKEN tanımlı değil (tanımladıktan sonra Redeploy gerekir).", iyi: false },
+    mesaj: { metin: 'Bota henüz mesaj atılmamış. Telegram’da botu açıp “Başlat”a basın, sonra tekrar deneyin.', iyi: false },
+    gecersiz: { metin: 'Telegram anahtarı geçersiz. BotFather’dan aldığınız anahtarı kontrol edin.', iyi: false },
+    genel: { metin: 'Telegram’a ulaşılamadı. Biraz sonra tekrar deneyin.', iyi: false },
+  }
+  const tgMesaj = sp.tg ? TG_MESAJ[sp.tg] : undefined
   const aktif = liste.find((o) => o.id === secili) ?? null
   const okunmamis = liste.reduce((t, o) => t + o.okunmamis, 0)
 
@@ -46,6 +56,34 @@ export default async function DestekSayfasi({
         title="Canlı Destek"
         description="Sitedeki sohbet balonundan gelen mesajlar. Sayfa 5 saniyede bir kendini yeniler; yeni mesajda kısa bir ses çalar."
       />
+
+      {tgMesaj ? (
+        <p
+          className={cn(
+            'mb-4 rounded-xl border px-4 py-3 text-[13px]',
+            tgMesaj.iyi ? 'border-accent-100 bg-accent-100/50 text-accent-700' : 'border-[#F2C9C4] bg-[#FBEAE8] text-danger',
+          )}
+        >
+          {tgMesaj.metin}
+        </p>
+      ) : null}
+      {!tg.bagli ? (
+        <form
+          action={telegramBaglaIslem}
+          className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-brand-100 bg-brand-50 px-4 py-3"
+        >
+          <Bell size={18} className="shrink-0 text-brand-700" />
+          <span className="min-w-0 flex-1 text-[13px] text-ink-800">
+            <b className="font-semibold">Telefon bildirimi kapalı.</b>{' '}
+            {tg.token
+              ? 'Telegram’da botunuzu açıp “Başlat”a basın, sonra buradan bağlayın.'
+              : "Vercel'e TELEGRAM_BOT_TOKEN eklenince yeni mesaj ve siparişler Telegram'a gelir."}
+          </span>
+          <button className="h-9 rounded-lg bg-brand-700 px-3.5 text-[12.5px] font-semibold text-white hover:bg-brand-800">
+            Telegram&apos;ı bağla
+          </button>
+        </form>
+      ) : null}
 
       <div className="mb-5 grid grid-cols-3 gap-2 sm:gap-3">
         <div className="rounded-xl border border-ink-100 bg-white px-4 py-3 shadow-xs">

@@ -1,6 +1,7 @@
-import { NextResponse, type NextRequest } from 'next/server'
+import { NextResponse, after, type NextRequest } from 'next/server'
 import { z } from 'zod'
 import { gecerliOturum, mesajlar, okunduIsaretle, ziyaretciMesaji } from '@/server/destek'
+import { kacis, siteAdresi, telegramGonder } from '@/server/telegram'
 
 export const dynamic = 'force-dynamic'
 
@@ -40,6 +41,17 @@ export async function POST(request: NextRequest) {
 
   const sonuc = await ziyaretciMesaji(request.cookies.get(CEREZ)?.value ?? null, p.data.metin, p.data)
   if ('hata' in sonuc) return NextResponse.json({ hata: sonuc.hata }, { status: 429 })
+
+  // Telegram: yanıtı bekletmeden, gönderildikten sonra
+  const { oturumId } = sonuc
+  after(() =>
+    telegramGonder(
+      `💬 <b>Canlı destek</b>${p.data.iletisim ? ` · ${kacis(p.data.iletisim)}` : ''}\n` +
+        `${kacis(p.data.metin.slice(0, 500))}\n` +
+        `${p.data.sayfa ? `<i>${kacis(p.data.sayfa)}</i>\n` : ''}` +
+        `<a href="${siteAdresi()}/admin/destek?oturum=${oturumId}">Cevapla →</a>`,
+    ),
+  )
 
   const yanit = NextResponse.json({ mesajlar: await mesajlar(sonuc.oturumId) })
   yanit.cookies.set(CEREZ, sonuc.oturumId, {
