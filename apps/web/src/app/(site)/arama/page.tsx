@@ -117,7 +117,7 @@ export default async function SearchPage({ searchParams }: Props) {
   if (result.total === 0 && yorum.categoryCodes.length) {
     result = await listele({ engineIds: [], categoryCodes: yorum.categoryCodes })
     if (result.total > 0) {
-      aciklama = `Aracınızı tam bulamadık. Tüm ${yorum.kategoriEtiket} aşağıda; uyumlu olanları görmek için üstten aracınızı seçin.`
+      aciklama = `Tüm ${yorum.kategoriEtiket} listelendi (${formatCount(result.total)} ürün). Size uyanları görmek için aracınızı seçin.`
     }
   }
   const engineCodes = engineId ? await getEngineCodes(engineId) : []

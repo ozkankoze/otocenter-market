@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { Breadcrumb, type Crumb } from '@/components/ui/breadcrumb'
+import { AracSecCagrisi } from './arac-sec-cagrisi'
 import { ProductCard } from '@/components/product/product-card'
 import { SelectedVehicleBar } from '@/components/vehicle/selected-vehicle-bar'
 import { FilterPanel, ActiveFilterChips } from './filter-panel'
@@ -59,7 +60,9 @@ export function ListingView({
         <div className="mb-5">
           <SelectedVehicleBar selection={selection} engineCodes={engineCodes} />
         </div>
-      ) : null}
+      ) : (
+        <AracSecCagrisi />
+      )}
 
       {relatedLinks && relatedLinks.length > 0 ? (
         <nav className="ocm-noscrollbar mb-5 flex gap-2 overflow-x-auto" aria-label="Alt kategoriler">
