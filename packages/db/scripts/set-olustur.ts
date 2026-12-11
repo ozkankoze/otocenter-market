@@ -3,6 +3,7 @@
  *
  *   npm run db:set-olustur              → yalnızca ÖNİZLEME, hiçbir şey değişmez
  *   npm run db:set-olustur -- --uygula  → setleri yazar
+ *   npm run db:set-olustur -- --filtron [--uygula]  → FILTRON setleri
  *
  * Kaynak: packages/db/scripts/seed-data/setler.json — MANN-FILTER uygulama
  * listesinden derlenmiş, her biri bir aracın yağ/hava/yakıt/polen filtre
@@ -16,6 +17,12 @@
  *  • Stok = bileşen stoklarının en düşüğü.
  *  • Uyumluluk = bileşenlerin HEPSİNİN uyduğu motorlar. Ortak motor yoksa set
  *    YAZILMAZ (kodlardan biri yanlış okunmuş olabilir) ve raporlanır.
+ *
+ * --filtron: kaynak seed-data/filtron-setler.json — sitedeki FILTRON
+ * uyumluluk verisinden, her motor için yağ/hava/polen/yakıt filtresi TEK
+ * (belirsiz değil) olanlar seçilerek türetildi; aynı içerikli motorlar tek
+ * sette toplandı. Polen filtresinde standart/aktif karbonlu (…A) çifti varsa
+ * standart olan alındı.
  *
  * Tekrar çalıştırılabilir: aynı set SKU'su varsa güncellenir. Bileşen fiyatı
  * veya stoğu değiştiğinde komutu yeniden çalıştırmak setleri günceller.
@@ -32,6 +39,11 @@ import { fromRepo } from './paths'
 
 const INDIRIM_YUZDE = 5
 const uygula = process.argv.includes('--uygula')
+const FILTRON = process.argv.includes('--filtron')
+const MARKA = FILTRON ? 'FILTRON' : 'MANN-FILTER'
+const KAYNAK_DOSYA = FILTRON ? 'filtron-setler.json' : 'setler.json'
+/** Açıklamada en fazla bu kadar araç sayılır (gerisi "ve N araç daha"). */
+const ACIKLAMA_ARAC = 12
 
 type SetTanim = {
   ad: string
@@ -64,6 +76,7 @@ const tl = (n: number) =>
 function aciklama(s: SetTanim): string {
   const icerik = s.icerik.map((i) => `${i.tur} ${i.kod}`).join(', ')
   const araclar = s.araclar
+    .slice(0, ACIKLAMA_ARAC)
     .map((a) => {
       const yil = a.yil_ilk ? ` (${a.yil_ilk}${a.yil_son ? `–${a.yil_son}` : ' sonrası'})` : ''
       const hp = a.hp ? ` ${a.hp} HP` : ''
@@ -71,9 +84,10 @@ function aciklama(s: SetTanim): string {
       return `${a.marka} ${a.seri} ${a.model}${hp}${motor}${yil}`.replace(/\s+/g, ' ')
     })
     .join('; ')
+  const fazla = s.araclar.length > ACIKLAMA_ARAC ? ` ve ${s.araclar.length - ACIKLAMA_ARAC} araç daha` : ''
   return (
-    `Bu sette ${s.icerik.length} adet orijinal MANN-FILTER filtre bulunur: ${icerik}. ` +
-    `Set, MANN-FILTER uygulama listesine göre şu araçlar için hazırlanmıştır: ${araclar}. ` +
+    `Bu sette ${s.icerik.length} adet orijinal ${MARKA} filtre bulunur: ${icerik}. ` +
+    `Set, ${MARKA} uygulama listesine göre şu araçlar için hazırlanmıştır: ${araclar}${fazla}. ` +
     `Filtreleri set olarak almak, ayrı ayrı almaya göre %${INDIRIM_YUZDE} daha uygundur. ` +
     `Siparişten önce aracınızı seçerek uyumluluğu kontrol edebilirsiniz.`
   )
@@ -81,7 +95,7 @@ function aciklama(s: SetTanim): string {
 
 async function main(): Promise<void> {
   const setler = JSON.parse(
-    readFileSync(fromRepo('packages/db/scripts/seed-data/setler.json'), 'utf8'),
+    readFileSync(fromRepo(`packages/db/scripts/seed-data/${KAYNAK_DOSYA}`), 'utf8'),
   ) as SetTanim[]
 
   const kategori = await db
@@ -97,7 +111,7 @@ async function main(): Promise<void> {
     .executeTakeFirst()
   if (!kaynak) throw new Error('SET_TURETILMIS veri kaynağı yok. Önce: npm run db:migrate')
 
-  // Bütün MANN-FILTER ürünleri (setler hariç) — kodla eşleştirme için
+  // Markanın bütün ürünleri (setler hariç) — kodla eşleştirme için
   const urunler = await sql<Bilesen & { norm: string }>`
     SELECT p.id, p.brand_id, p.product_code, ocm_normalize_code(p.product_code) AS norm,
            coalesce(pr.price_net, 0)::float AS price_net, coalesce(pr.tax_rate, 20) AS tax_rate,
@@ -108,7 +122,7 @@ async function main(): Promise<void> {
     LEFT JOIN product_variant v ON v.product_id = p.id AND v.is_default
     LEFT JOIN price pr ON pr.variant_id = v.id AND pr.customer_group = 'RETAIL'
     LEFT JOIN stock st ON st.variant_id = v.id
-    WHERE pb.name ILIKE 'MANN%' AND c.code <> 'SET_URUNLER' AND p.status = 'ACTIVE'
+    WHERE pb.name = ${MARKA} AND c.code <> 'SET_URUNLER' AND p.status = 'ACTIVE'
       AND p.product_code IS NOT NULL
   `.execute(db)
   const kodla = new Map(urunler.rows.map((u) => [u.norm, u]))
@@ -201,7 +215,7 @@ async function main(): Promise<void> {
         status: 'ACTIVE' as const,
         // "Önerilen" sıralama artan sort_weight: 4'lü setler önce gelsin
         sort_weight: 10 - s.icerik.length,
-        seo_title: `MANN-FILTER ${s.ad}`.slice(0, 160),
+        seo_title: (FILTRON ? s.ad : `MANN-FILTER ${s.ad}`).slice(0, 160),
         seo_description: kisa.slice(0, 320),
         updated_at: new Date(),
       }
