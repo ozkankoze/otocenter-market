@@ -7,6 +7,7 @@ import { PageBody, PageHero } from '@/components/layout/page-shell'
 import { readSelectedVehicle } from '@/features/vehicle/cookie'
 import { getEngineCodes } from '@/server/vehicle-queries'
 import { getListing, parseFilters } from '@/server/listing-queries'
+import { akilliYorumla } from '@/server/akilli-arama'
 import { formatCount } from '@/lib/utils'
 import type { Crumb } from '@/components/ui/breadcrumb'
 
@@ -78,10 +79,48 @@ export default async function SearchPage({ searchParams }: Props) {
     .map((k) => k.slice(2))
   const { filters, sort, page } = parseFilters(sp, facetKeys)
 
-  const [result, engineCodes] = await Promise.all([
-    getListing({ scope: { query, engineId }, filters, sort, page }),
-    engineId ? getEngineCodes(engineId) : Promise.resolve([]),
-  ])
+  // Önce akıllı yorum: "megane 4 mazot filtresi" → araç + kategori.
+  // Parça kodu içeren aramalar (HU7032Z, W 67/2…) eski metin aramasıyla gider.
+  const yorum = await akilliYorumla(query)
+  const listele = (akilli?: { engineIds: number[]; categoryCodes: string[] }) =>
+    getListing({ scope: { query, engineId, akilli }, filters, sort, page })
+
+  let result = null as Awaited<ReturnType<typeof getListing>> | null
+  let aciklama: string | null = null
+  if (yorum.engineIds.length) {
+    const arac = yorum.aracEtiket ?? ''
+    const motorlu = `${arac}${yorum.motorEtiket ? ` ${yorum.motorEtiket}` : ''}`
+    const ayniMotor = yorum.tumEngineIds.length === yorum.engineIds.length
+    // Sıra: motor+kategori → model+kategori → motor (tüm kategoriler) → model
+    const denemeler: Array<{ engineIds: number[]; categoryCodes: string[]; metin: (n: number) => string }> = [
+      { engineIds: yorum.engineIds, categoryCodes: yorum.categoryCodes, metin: (n) => `${motorlu} için uyumlu ${yorum.kategoriEtiket ?? 'ürünler'}: ${formatCount(n)} ürün` },
+    ]
+    if (!ayniMotor && yorum.categoryCodes.length) {
+      denemeler.push({ engineIds: yorum.tumEngineIds, categoryCodes: yorum.categoryCodes, metin: (n) => `${arac} için uyumlu ${yorum.kategoriEtiket}: ${formatCount(n)} ürün (motorunuzu seçerek daraltabilirsiniz)` })
+    }
+    if (yorum.categoryCodes.length) {
+      denemeler.push({ engineIds: yorum.tumEngineIds, categoryCodes: [], metin: (n) => `${arac} için ${yorum.kategoriEtiket} bulunamadı; bu araca uyumlu diğer ürünler: ${formatCount(n)} ürün` })
+    }
+    for (const d of denemeler) {
+      const r = await listele({ engineIds: d.engineIds, categoryCodes: d.categoryCodes })
+      if (r.total > 0) {
+        result = r
+        aciklama = d.metin(r.total)
+        break
+      }
+    }
+  }
+  if (!result || result.total === 0) {
+    result = await listele()
+    aciklama = null
+  }
+  if (result.total === 0 && yorum.categoryCodes.length) {
+    result = await listele({ engineIds: [], categoryCodes: yorum.categoryCodes })
+    if (result.total > 0) {
+      aciklama = `Aracınızı tam bulamadık. Tüm ${yorum.kategoriEtiket} aşağıda; uyumlu olanları görmek için üstten aracınızı seçin.`
+    }
+  }
+  const engineCodes = engineId ? await getEngineCodes(engineId) : []
 
   return (
     <ListingView
@@ -89,7 +128,9 @@ export default async function SearchPage({ searchParams }: Props) {
       eyebrow="Arama sonuçları"
       title={`“${query}”`}
       subtitle={
-        result.total > 0
+        aciklama
+          ? aciklama
+          : result.total > 0
           ? `${formatCount(result.total)} ürün bulundu`
           : 'Bu arama için ürün bulunamadı. Parça kodunu ya da OEM numarasını da deneyebilirsiniz.'
       }

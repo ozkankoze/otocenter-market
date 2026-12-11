@@ -137,6 +137,11 @@ export type ListingScope = {
   brandId?: number
   /** Serbest metin araması (arama sayfası) — ürün adı, kod, SKU ve OEM numarası. */
   query?: string
+  /**
+   * Akıllı arama yorumu ("megane 4 mazot filtresi" → araç motorları + kategori).
+   * Verilirse metin koşulu yerine bu kullanılır.
+   */
+  akilli?: AkilliKapsam
   /** Seçili araç motoru — uyumluluk rozetleri için */
   engineId: number | null
   /**
@@ -187,6 +192,31 @@ function kodAdaylari(query: string): string[] {
     }
   }
   return [...aday].slice(0, 40)
+}
+
+export interface AkilliKapsam {
+  /** Uyumlu olması gereken motorlar (boşsa araç koşulu yok) */
+  engineIds: number[]
+  /** Kategori kodları (boşsa kategori koşulu yok) */
+  categoryCodes: string[]
+}
+
+function akilliCondition(a: AkilliKapsam) {
+  return sql`
+    ${
+      a.engineIds.length
+        ? sql`AND EXISTS (
+              SELECT 1 FROM product_compatibility ak
+              WHERE ak.product_id = p.id
+                AND ak.engine_id = ANY(${sql.val(a.engineIds)}::bigint[])
+                AND ak.status IN ('VERIFIED','SOURCED'))`
+        : sql``
+    }
+    ${
+      a.categoryCodes.length
+        ? sql`AND p.category_id IN (SELECT id FROM category WHERE code = ANY(${sql.val(a.categoryCodes)}::text[]))`
+        : sql``
+    }`
 }
 
 function searchCondition(query: string) {
@@ -260,7 +290,11 @@ export async function getListing(options: {
   const scopeBrandFilter = listingScope.brandId
     ? sql`AND p.brand_id = ${listingScope.brandId}::int`
     : sql``
-  const queryFilter = listingScope.query?.trim() ? searchCondition(listingScope.query) : sql``
+  const queryFilter = listingScope.akilli
+    ? akilliCondition(listingScope.akilli)
+    : listingScope.query?.trim()
+      ? searchCondition(listingScope.query)
+      : sql``
 
   const priceFilter = sql`
     ${filters.priceMin !== null ? sql`AND (pr.price_net * (1 + pr.tax_rate / 100.0)) >= ${filters.priceMin}` : sql``}
@@ -282,7 +316,7 @@ export async function getListing(options: {
         // sonra öne çıkanlar, sonra ağırlık
         return sql`
           ${
-            listingScope.query?.trim()
+            listingScope.query?.trim() && !listingScope.akilli
               ? sql`CASE WHEN ocm_normalize_code(coalesce(p.product_code, '')) = ocm_normalize_code(${listingScope.query.trim()}) THEN 0 ELSE 1 END,`
               : sql``
           }
@@ -409,7 +443,8 @@ export async function getListing(options: {
   const facets = await getListingFacets({
     scope,
     brandId: listingScope.brandId ?? null,
-    query: listingScope.query ?? null,
+    query: listingScope.akilli ? null : (listingScope.query ?? null),
+    akilli: listingScope.akilli ?? null,
     engineId,
     engineScoped: listingScope.engineScoped ?? false,
   })
@@ -426,10 +461,11 @@ async function getListingFacets(options: {
   scope: number[] | null
   brandId: number | null
   query: string | null
+  akilli: AkilliKapsam | null
   engineId: number | null
   engineScoped: boolean
 }): Promise<ListingFacets> {
-  const { scope, brandId, query, engineId, engineScoped } = options
+  const { scope, brandId, query, akilli, engineId, engineScoped } = options
 
   // Facet kapsamı: kategori sayfasında kategori ağacı, marka sayfasında o
   // marka, arama sayfasında arama sonucu, araç sayfasında o motora uyumlular.
@@ -438,6 +474,7 @@ async function getListingFacets(options: {
     ${scope ? sql`AND p.category_id = ANY(${sql.val(scope)}::int[])` : sql``}
     ${brandId ? sql`AND p.brand_id = ${brandId}::int` : sql``}
     ${query?.trim() ? searchCondition(query) : sql``}
+    ${akilli ? akilliCondition(akilli) : sql``}
     ${
       engineScoped && engineId
         ? sql`AND EXISTS (
