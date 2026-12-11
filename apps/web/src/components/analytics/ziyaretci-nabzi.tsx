@@ -6,10 +6,14 @@ import { usePathname } from 'next/navigation'
 /**
  * ANLIK ZİYARETÇİ NABZI — yönetim panelindeki "Şu an sitede" sayacı için.
  *
- * Açık ve görünür sekme 30 sn'de bir (ve sayfa değişince) /api/nabiz'e
+ * Açık ve görünür sekme 15 sn'de bir (ve sayfa değişince) /api/nabiz'e
  * "buradayım" der. Kişisel veri göndermez: sekmeye özel rastgele kimlik
  * (sessionStorage), sayfa yolu, kaynak (reklam/google/sosyal/direkt) ve cihaz türü.
+ *
+ * Yanıtta yöneticinin bu ziyaretçiye attığı okunmamış mesaj varsa sohbet
+ * balonuna 'ocm-destek-mesaj' olayı gönderilir (balon mesajı gösterir).
  */
+export const DESTEK_OLAYI = 'ocm-destek-mesaj'
 function sekmeKimligi(): string {
   try {
     let k = sessionStorage.getItem('ocm.sekme')
@@ -52,12 +56,15 @@ export function ZiyaretciNabzi() {
         kaynak: kaynakBul(),
         cihaz: window.matchMedia('(max-width: 1023px)').matches ? 'mobil' : 'masaustu',
       })
-      void fetch('/api/nabiz', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: govde, keepalive: true }).catch(
-        () => undefined,
-      )
+      void fetch('/api/nabiz', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: govde, keepalive: true })
+        .then((r) => (r.ok ? (r.json() as Promise<{ yeni?: number }>) : null))
+        .then((v) => {
+          if (v?.yeni) window.dispatchEvent(new CustomEvent(DESTEK_OLAYI, { detail: v.yeni }))
+        })
+        .catch(() => undefined)
     }
     gonder()
-    const t = setInterval(gonder, 30_000)
+    const t = setInterval(gonder, 15_000)
     const gorunurluk = () => {
       if (!document.hidden) gonder()
     }

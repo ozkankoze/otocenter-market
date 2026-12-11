@@ -6,6 +6,7 @@ import { MessageCircle, Send, X } from 'lucide-react'
 import { DIS_BAGLANTI_REL, SITE } from '@/lib/site'
 import { cn } from '@/lib/utils'
 import { MesajMetni } from '@/components/destek/mesaj-metni'
+import { DESTEK_OLAYI } from '@/components/analytics/ziyaretci-nabzi'
 
 /**
  * CANLI DESTEK BALONU — sağ altta sabit (eski WhatsApp düğmesinin yerinde).
@@ -61,11 +62,18 @@ export function SohbetBalonu() {
   const [hata, setHata] = React.useState<string | null>(null)
   const [okunmamis, setOkunmamis] = React.useState(0)
   const [davet, setDavet] = React.useState(false)
+  /** Yöneticinin kendiliğinden attığı (ziyaretçi açmadan gelen) son mesaj — kartta gösterilir. */
+  const [yaziyor, setYaziyor] = React.useState(false)
+  const [onizleme, setOnizleme] = React.useState<string | null>(null)
+  const acikRef = React.useRef(false)
+  const listeRef = React.useRef<Mesaj[]>([])
   const sonId = React.useRef(0)
   const alt = React.useRef<HTMLDivElement>(null)
 
   const ekle = React.useCallback((yeni: Mesaj[], panelAcik: boolean) => {
     if (!yeni.length) return
+    const sonAdmin = [...yeni].reverse().find((m) => m.gonderen === 'ADMIN')
+    if (!panelAcik && sonAdmin && !acikRef.current) setOnizleme(sonAdmin.metin)
     sonId.current = Math.max(sonId.current, ...yeni.map((m) => m.id))
     setListe((l) => {
       const var_ = new Set(l.map((m) => m.id))
@@ -75,12 +83,17 @@ export function SohbetBalonu() {
   }, [])
 
   const cek = React.useCallback(
-    async (panelAcik: boolean) => {
+    async (panelAcik: boolean): Promise<Mesaj[]> => {
       try {
         const r = await fetch(`/api/destek?son=${sonId.current}${panelAcik ? '&acik=1' : ''}`, { cache: 'no-store' })
-        if (r.ok) ekle(((await r.json()) as { mesajlar: Mesaj[] }).mesajlar, panelAcik)
+        if (!r.ok) return []
+        const veri = (await r.json()) as { mesajlar: Mesaj[]; yaziyor?: boolean }
+        const yeni = veri.mesajlar
+        ekle(yeni, panelAcik)
+        setYaziyor(!!veri.yaziyor && !yeni.some((m) => m.gonderen === 'ADMIN'))
+        return yeni
       } catch {
-        /* ağ hatası: bir sonraki turda */
+        return [] /* ağ hatası: bir sonraki turda */
       }
     },
     [ekle],
@@ -89,12 +102,49 @@ export function SohbetBalonu() {
   // Daha önce yazmış ziyaretçi: geçmişi yükle, kapalıyken de cevapları izle
   React.useEffect(() => {
     if (depoOku(YAZDI) !== '1') return
-    void cek(false).then(() => setOkunmamis(0))
+    void cek(false).then(() => {
+      setOkunmamis(0)
+      setOnizleme(null) // geçmiş yüklenirken kart açılmasın; okunmamışsa nabız haber verir
+    })
     const t = setInterval(() => {
       if (!document.hidden) void cek(false)
     }, 25_000)
     return () => clearInterval(t)
   }, [cek])
+
+  React.useEffect(() => {
+    acikRef.current = acik
+    listeRef.current = liste
+  }, [acik, liste])
+
+  // Yönetici panelden bu ziyaretçiye yazdı (nabız haber verir): mesajları çek, kartta göster
+  const [izle, setIzle] = React.useState(false)
+  React.useEffect(() => {
+    const dinle = async (e: Event) => {
+      if (acikRef.current) return
+      if (depoOku(YAZDI) !== '1') {
+        depoYaz(YAZDI, '1')
+        setIzle(true)
+      }
+      setDavet(false)
+      const yeni = await cek(false)
+      const son = [...listeRef.current, ...yeni].reverse().find((m) => m.gonderen === 'ADMIN')
+      if (son && !acikRef.current) {
+        setOnizleme(son.metin)
+        setOkunmamis(Number((e as CustomEvent<number>).detail) || 1)
+      }
+    }
+    const sar = (e: Event) => void dinle(e)
+    window.addEventListener(DESTEK_OLAYI, sar)
+    return () => window.removeEventListener(DESTEK_OLAYI, sar)
+  }, [cek])
+  React.useEffect(() => {
+    if (!izle) return
+    const t = setInterval(() => {
+      if (!document.hidden && !acikRef.current) void cek(false)
+    }, 25_000)
+    return () => clearInterval(t)
+  }, [izle, cek])
 
   // Otomatik karşılama mesajı: daha önce yazmamış ve son 1 günde kapatmamış ziyaretçiye
   React.useEffect(() => {
@@ -113,17 +163,18 @@ export function SohbetBalonu() {
   React.useEffect(() => {
     if (!acik) return
     setDavet(false)
+    setOnizleme(null)
     setOkunmamis(0)
     void cek(true)
     const t = setInterval(() => {
       if (!document.hidden) void cek(true)
-    }, 4_000)
+    }, 2_500)
     return () => clearInterval(t)
   }, [acik, cek])
 
   React.useEffect(() => {
     alt.current?.scrollIntoView({ block: 'end' })
-  }, [liste.length, acik])
+  }, [liste.length, acik, yaziyor])
 
   async function gonder(e: React.FormEvent) {
     e.preventDefault()
@@ -182,9 +233,11 @@ export function SohbetBalonu() {
           </header>
 
           <div className="flex-1 space-y-2.5 overflow-y-auto bg-ink-25 px-3.5 py-4">
-            <div className="max-w-[85%] rounded-2xl rounded-tl-sm bg-white px-3.5 py-2.5 text-[13.5px] leading-relaxed text-ink-800 shadow-xs">
-              {KARSILAMA}
-            </div>
+            {liste[0]?.gonderen !== 'ADMIN' ? (
+              <div className="max-w-[85%] rounded-2xl rounded-tl-sm bg-white px-3.5 py-2.5 text-[13.5px] leading-relaxed text-ink-800 shadow-xs">
+                {KARSILAMA}
+              </div>
+            ) : null}
             {liste.map((m) => (
               <div key={m.id} className={cn('flex', m.gonderen === 'ZIYARETCI' ? 'justify-end' : 'justify-start')}>
                 <div
@@ -202,7 +255,19 @@ export function SohbetBalonu() {
                 </div>
               </div>
             ))}
-            {!ilkMesaj && !liste.some((m) => m.gonderen === 'ADMIN') ? (
+            {yaziyor ? (
+              <div className="flex justify-start" aria-live="polite">
+                <div className="flex items-center gap-2 rounded-2xl rounded-tl-sm bg-white px-3.5 py-2.5 text-[12.5px] text-ink-400 shadow-xs">
+                  <span className="flex gap-1">
+                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-ink-400 [animation-delay:-0.3s]" />
+                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-ink-400 [animation-delay:-0.15s]" />
+                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-ink-400" />
+                  </span>
+                  yazıyor…
+                </div>
+              </div>
+            ) : null}
+            {!yaziyor && !ilkMesaj && !liste.some((m) => m.gonderen === 'ADMIN') ? (
               <p className="px-1 text-center text-[11.5px] text-ink-400">
                 Mesajınız iletildi. Bu pencereyi kapatsanız da cevabımız burada görünür.
               </p>
@@ -258,11 +323,11 @@ export function SohbetBalonu() {
         </div>
       ) : null}
 
-      {davet && !acik ? (
+      {(davet || onizleme) && !acik ? (
         <div className="relative mb-3 ml-auto w-[min(300px,calc(100vw-32px))] animate-[fadeIn_.3s_ease-out] rounded-2xl rounded-br-sm border border-ink-100 bg-white p-3.5 pr-8 shadow-lg">
           <button
             type="button"
-            onClick={davetiKapat}
+            onClick={() => (onizleme ? setOnizleme(null) : davetiKapat())}
             aria-label="Kapat"
             className="absolute top-2 right-2 rounded-md p-1 text-ink-400 hover:bg-ink-50 hover:text-ink-800"
           >
@@ -275,11 +340,11 @@ export function SohbetBalonu() {
             </span>
             <span className="min-w-0">
               <b className="block text-[13px] font-semibold text-ink-900">Oto Center Market</b>
-              <span className="mt-0.5 block text-[13.5px] leading-snug text-ink-800">
-                Hoş geldiniz! 👋 Aradığınız ürün için yardımcı olmamı ister misiniz?
+              <span className="mt-0.5 line-clamp-4 block text-[13.5px] leading-snug whitespace-pre-wrap text-ink-800">
+                {onizleme ?? 'Hoş geldiniz! 👋 Aradığınız ürün için yardımcı olmamı ister misiniz?'}
               </span>
               <span className="mt-2 inline-block rounded-lg bg-brand-700 px-3 py-1.5 text-[12.5px] font-semibold text-white">
-                Evet, yazışalım
+                {onizleme ? 'Cevap yaz' : 'Evet, yazışalım'}
               </span>
             </span>
           </button>
@@ -300,7 +365,7 @@ export function SohbetBalonu() {
           {!acik ? (
             <span className="hidden pr-5 text-[14px] font-semibold whitespace-nowrap lg:inline">Canlı Destek</span>
           ) : null}
-          {(okunmamis > 0 || davet) && !acik ? (
+          {(okunmamis > 0 || davet || onizleme) && !acik ? (
             <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1 text-[11px] font-bold text-white ring-2 ring-white">
               {okunmamis || 1}
             </span>

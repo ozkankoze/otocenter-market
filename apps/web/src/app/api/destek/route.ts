@@ -1,13 +1,13 @@
 import { NextResponse, after, type NextRequest } from 'next/server'
 import { z } from 'zod'
-import { gecerliOturum, mesajlar, okunduIsaretle, ziyaretciMesaji } from '@/server/destek'
+import { adminYaziyorMu, gecerliOturum, mesajlar, okunduIsaretle, ziyaretciMesaji } from '@/server/destek'
 import { kacis, siteAdresi, telegramGonder } from '@/server/telegram'
 
 export const dynamic = 'force-dynamic'
 
 /**
  * CANLI DESTEK — ziyaretçi tarafı.
- *   GET  ?son=<mesajId>  → oturumun yeni mesajları (yoksa boş)
+ *   GET  ?son=<mesajId>  → oturumun yeni mesajları (yoksa boş) + yönetici yazıyor mu
  *   POST {metin, ad?, iletisim?, sayfa?} → mesaj gönderir, oturum yoksa açar
  * Oturum kimliği işlevsel çerezde: ocm.destek (httpOnly, 30 gün).
  */
@@ -17,9 +17,9 @@ export async function GET(request: NextRequest) {
   const id = request.cookies.get(CEREZ)?.value
   if (!gecerliOturum(id)) return NextResponse.json({ mesajlar: [] })
   const son = Number(request.nextUrl.searchParams.get('son') ?? 0) || 0
-  const liste = await mesajlar(id, son)
+  const [liste, yaziyor] = await Promise.all([mesajlar(id, son), adminYaziyorMu(id)])
   if (request.nextUrl.searchParams.get('acik') === '1') await okunduIsaretle(id, 'ZIYARETCI')
-  return NextResponse.json({ mesajlar: liste })
+  return NextResponse.json({ mesajlar: liste, yaziyor })
 }
 
 const govde = z.object({

@@ -68,8 +68,25 @@ export async function adminMesaji(oturumId: string, metin: string) {
   if (!m || !gecerliOturum(oturumId)) return
   await sql`INSERT INTO destek_mesaj (oturum_id, gonderen, metin) VALUES (${oturumId}::uuid, 'ADMIN', ${m})`.execute(db)
   await sql`
-    UPDATE destek_oturum SET son_mesaj = now(), okunmamis_ziyaretci = okunmamis_ziyaretci + 1, okunmamis_admin = 0
+    UPDATE destek_oturum SET son_mesaj = now(), okunmamis_ziyaretci = okunmamis_ziyaretci + 1, okunmamis_admin = 0, admin_yaziyor = NULL
     WHERE id = ${oturumId}::uuid`.execute(db)
+}
+
+/** Yönetici cevap kutusuna yazıyor — ziyaretçide "yazıyor…" görünür (6 sn). */
+export async function adminYaziyor(oturumId: string) {
+  if (!gecerliOturum(oturumId)) return
+  await sql`UPDATE destek_oturum SET admin_yaziyor = now() WHERE id = ${oturumId}::uuid`.execute(db)
+}
+
+export async function adminYaziyorMu(oturumId: string): Promise<boolean> {
+  if (!gecerliOturum(oturumId)) return false
+  try {
+    const r = await sql<{ y: boolean }>`
+      SELECT coalesce(admin_yaziyor > now() - interval '6 seconds', false) AS y FROM destek_oturum WHERE id = ${oturumId}::uuid`.execute(db)
+    return !!r.rows[0]?.y
+  } catch {
+    return false
+  }
 }
 
 export async function mesajlar(oturumId: string, sonrakiId = 0): Promise<DestekMesaj[]> {
@@ -136,14 +153,95 @@ export async function okunmamisToplam(): Promise<number> {
 
 /* ── Anlık ziyaretçi ─────────────────────────────────────────────────────── */
 
-export async function nabiz(sekme: string, sayfa: string, kaynak: string | null, cihaz: string | null) {
-  if (!/^[a-z0-9-]{8,40}$/i.test(sekme)) return
-  await sql`
-    INSERT INTO ziyaretci_nabiz (sekme_id, sayfa, kaynak, cihaz)
-    VALUES (${sekme}, ${temizle(sayfa, 300)}, ${kaynak ? temizle(kaynak, 20) : null}, ${cihaz ? temizle(cihaz, 10) : null})
-    ON CONFLICT (sekme_id) DO UPDATE SET sayfa = EXCLUDED.sayfa, son = now()`.execute(db)
+/**
+ * Sekmenin nabzı. `oturumId` ziyaretçinin destek çerezi (varsa). Sekmeye bağlı
+ * destek oturumunu ve ziyaretçinin okumadığı yönetici mesajı sayısını döner —
+ * yönetici panelden ilk mesajı attıysa sekme bunu buradan öğrenir.
+ */
+export async function nabiz(
+  sekme: string,
+  sayfa: string,
+  kaynak: string | null,
+  cihaz: string | null,
+  oturumId: string | null = null,
+): Promise<{ oturum: string | null; yeni: number }> {
+  if (!/^[a-z0-9-]{8,40}$/i.test(sekme)) return { oturum: null, yeni: 0 }
+  const cerez = gecerliOturum(oturumId) ? oturumId : null
+  const r = await sql<{ destek_oturum: string | null }>`
+    INSERT INTO ziyaretci_nabiz (sekme_id, sayfa, kaynak, cihaz, destek_oturum)
+    VALUES (${sekme}, ${temizle(sayfa, 300)}, ${kaynak ? temizle(kaynak, 20) : null}, ${cihaz ? temizle(cihaz, 10) : null}, ${cerez}::uuid)
+    ON CONFLICT (sekme_id) DO UPDATE SET sayfa = EXCLUDED.sayfa, son = now(),
+      destek_oturum = coalesce(EXCLUDED.destek_oturum, ziyaretci_nabiz.destek_oturum)
+    RETURNING destek_oturum`.execute(db)
   // Eski kayıtları ara sıra temizle
   if (Math.random() < 0.05) await sql`DELETE FROM ziyaretci_nabiz WHERE son < now() - interval '1 hour'`.execute(db)
+  const oturum = r.rows[0]?.destek_oturum ?? null
+  if (!oturum) return { oturum: null, yeni: 0 }
+  const o = await sql<{ n: number }>`SELECT okunmamis_ziyaretci AS n FROM destek_oturum WHERE id = ${oturum}::uuid`.execute(db)
+  return { oturum, yeni: Number(o.rows[0]?.n ?? 0) }
+}
+
+export interface SitedekiZiyaretci {
+  sekme: string
+  sayfa: string
+  kaynak: string | null
+  cihaz: string | null
+  ilk: string
+  son: string
+  oturum: string | null
+  ad: string | null
+}
+
+/** Son 70 sn'de nabız atan sekmeler — panelde tek tek listelenir. */
+export async function sitedekiZiyaretciler(): Promise<SitedekiZiyaretci[]> {
+  try {
+    const r = await sql<{
+      sekme_id: string
+      sayfa: string
+      kaynak: string | null
+      cihaz: string | null
+      ilk: Date
+      son: Date
+      destek_oturum: string | null
+      ad: string | null
+    }>`
+      SELECT z.sekme_id, z.sayfa, z.kaynak, z.cihaz, z.ilk, z.son, z.destek_oturum, coalesce(o.ad, o.iletisim) AS ad
+      FROM ziyaretci_nabiz z LEFT JOIN destek_oturum o ON o.id = z.destek_oturum
+      WHERE z.son > now() - interval '70 seconds'
+      ORDER BY z.ilk DESC LIMIT 100`.execute(db)
+    return r.rows.map((x) => ({
+      sekme: x.sekme_id,
+      sayfa: x.sayfa,
+      kaynak: x.kaynak,
+      cihaz: x.cihaz,
+      ilk: new Date(x.ilk).toISOString(),
+      son: new Date(x.son).toISOString(),
+      oturum: x.destek_oturum,
+      ad: x.ad,
+    }))
+  } catch {
+    return []
+  }
+}
+
+/**
+ * Yönetici, sitedeki bir ziyaretçiye ilk mesajı atar. Sekmenin destek oturumu
+ * yoksa açılır ve sekmeye bağlanır. Oturum kimliğini döner.
+ */
+export async function ziyaretciyeMesaj(sekme: string, metin: string): Promise<string | null> {
+  if (!/^[a-z0-9-]{8,40}$/i.test(sekme) || !temizle(metin, 2000)) return null
+  const r = await sql<{ destek_oturum: string | null; sayfa: string }>`
+    SELECT destek_oturum, sayfa FROM ziyaretci_nabiz WHERE sekme_id = ${sekme}`.execute(db)
+  const satir = r.rows[0]
+  if (!satir) return null
+  let id = satir.destek_oturum
+  if (!id) {
+    id = randomUUID()
+    await sql`INSERT INTO destek_oturum (id, sayfa) VALUES (${id}::uuid, ${satir.sayfa})`.execute(db)
+    await sql`UPDATE ziyaretci_nabiz SET destek_oturum = ${id}::uuid WHERE sekme_id = ${sekme}`.execute(db)
+  }
+  await adminMesaji(id, metin)
+  return id
 }
 
 export interface AnlikZiyaret {

@@ -1,11 +1,12 @@
 import Link from 'next/link'
-import { Bell, MessageCircle, Send, Smartphone, Users } from 'lucide-react'
+import { Bell, Monitor, MessageCircle, Send, Smartphone, Users } from 'lucide-react'
 import { requireAdmin } from '@/server/admin/auth'
 import { PageHeader } from '@/components/admin/shell'
 import { OtomatikYenile } from '@/components/admin/otomatik-yenile'
 import { cn, formatDateTime } from '@/lib/utils'
-import { anlikZiyaretciler, gecerliOturum, mesajlar, okunduIsaretle, oturumlar } from '@/server/destek'
-import { cevapGonder, durumDegistir, telegramBaglaIslem } from './islemler'
+import { anlikZiyaretciler, gecerliOturum, mesajlar, okunduIsaretle, oturumlar, sitedekiZiyaretciler } from '@/server/destek'
+import { durumDegistir, telegramBaglaIslem } from './islemler'
+import { AltaKaydir, MesajKutusu } from './mesaj-kutusu'
 import { telegramDurumu } from '@/server/telegram'
 import { MesajMetni } from '@/components/destek/mesaj-metni'
 
@@ -18,6 +19,22 @@ const HAZIR_CEVAPLAR = [
   'Ürünlerimizin tamamı orijinal ve faturalıdır.',
 ]
 
+const ILK_MESAJLAR = [
+  'Merhaba, hoş geldiniz! 👋 Aradığınız ürün için yardımcı olmamı ister misiniz?',
+  'Merhaba! Aracınızın marka, model ve motorunu yazarsanız uyumlu filtreleri hemen iletebilirim.',
+  'Merhaba! Baktığınız ürünle ilgili sorunuz varsa buradan yazabilirsiniz.',
+]
+
+const KAYNAK: Record<string, string> = { reklam: 'Google Reklam', google: 'Google', sosyal: 'Sosyal medya', direkt: 'Direkt', diger: 'Başka site' }
+
+/** Sayfa yolunu okunur hale getirir: /urun/mann-hu-7020-z → urun / mann-hu-7020-z */
+const sayfaAdi = (yol: string) => (yol === '/' ? 'Ana sayfa' : decodeURIComponent(yol).replace(/^\//, '').replace(/\//g, ' / '))
+
+const sure = (iso: string) => {
+  const dk = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60000))
+  return dk < 1 ? 'az önce geldi' : dk < 60 ? `${dk} dk'dır sitede` : `${Math.floor(dk / 60)} sa ${dk % 60} dk'dır sitede`
+}
+
 const saat = (iso: string) =>
   new Intl.DateTimeFormat('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' }).format(new Date(iso))
 
@@ -29,14 +46,17 @@ export default async function DestekSayfasi({
   await requireAdmin()
   const sp = await searchParams
   const secili = gecerliOturum(sp.oturum) ? sp.oturum : null
+  const hedefSekme = !secili && sp.ziyaretci && /^[a-z0-9-]{8,40}$/i.test(sp.ziyaretci) ? sp.ziyaretci : null
   if (secili) await okunduIsaretle(secili, 'ADMIN')
 
-  const [liste, konusma, anlik, tg] = await Promise.all([
+  const [liste, konusma, anlik, tg, sitedekiler] = await Promise.all([
     oturumlar(),
     secili ? mesajlar(secili) : Promise.resolve([]),
     anlikZiyaretciler(),
     telegramDurumu(),
+    sitedekiZiyaretciler(),
   ])
+  const hedef = hedefSekme ? (sitedekiler.find((z) => z.sekme === hedefSekme) ?? null) : null
   const TG_MESAJ: Record<string, { metin: string; iyi: boolean }> = {
     ok: { metin: 'Telegram bağlandı. Telefonunuza deneme mesajı gönderildi.', iyi: true },
     token: { metin: "Vercel'de TELEGRAM_BOT_TOKEN tanımlı değil (tanımladıktan sonra Redeploy gerekir).", iyi: false },
@@ -54,7 +74,7 @@ export default async function DestekSayfasi({
       <PageHeader
         eyebrow="Müşteri"
         title="Canlı Destek"
-        description="Sitedeki sohbet balonundan gelen mesajlar. Sayfa 5 saniyede bir kendini yeniler; yeni mesajda kısa bir ses çalar."
+        description="Sitedeki sohbet balonundan gelen mesajlar ve şu an sitede gezenler. Bir ziyaretçiye ilk mesajı siz de atabilirsiniz; mesaj sağ altta açılır."
       />
 
       {tgMesaj ? (
@@ -118,9 +138,67 @@ export default async function DestekSayfasi({
         </div>
       </div>
 
+      <section className="mb-5 rounded-xl border border-ink-100 bg-white shadow-xs">
+        <header className="flex items-center justify-between border-b border-ink-100 px-4 py-3">
+          <h2 className="text-[14px] font-semibold text-ink-900">Şu an sitedekiler</h2>
+          <span className="text-[12px] text-ink-400">Her satır açık bir sekme · 5 sn&apos;de bir güncellenir</span>
+        </header>
+        {sitedekiler.length ? (
+          <ul className="max-h-[360px] divide-y divide-ink-50 overflow-y-auto">
+            {sitedekiler.map((z) => (
+              <li
+                key={z.sekme}
+                className={cn('flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5', z.sekme === hedefSekme ? 'bg-brand-50' : '')}
+              >
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-ink-50 text-ink-600">
+                  {z.cihaz === 'mobil' ? <Smartphone size={15} /> : <Monitor size={15} />}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <a
+                    href={z.sayfa}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="block truncate text-[13px] font-medium text-brand-600 hover:underline"
+                  >
+                    {sayfaAdi(z.sayfa)}
+                  </a>
+                  <span className="block text-[11.5px] text-ink-400">
+                    {z.ad ? <b className="font-semibold text-ink-800">{z.ad} · </b> : null}
+                    {z.kaynak ? (
+                      <span className={z.kaynak === 'reklam' ? 'font-semibold text-warning' : ''}>{KAYNAK[z.kaynak] ?? z.kaynak}</span>
+                    ) : null}
+                    {' · '}
+                    {sure(z.ilk)}
+                  </span>
+                </div>
+                {z.oturum ? (
+                  <Link
+                    href={`/admin/destek?oturum=${z.oturum}`}
+                    prefetch={false}
+                    className="h-8 shrink-0 rounded-lg border border-brand-300 px-3 text-[12px] leading-8 font-semibold text-brand-700 hover:bg-brand-50"
+                  >
+                    Sohbete git
+                  </Link>
+                ) : (
+                  <Link
+                    href={`/admin/destek?ziyaretci=${z.sekme}`}
+                    prefetch={false}
+                    className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-brand-700 px-3 text-[12px] font-semibold text-white hover:bg-brand-800"
+                  >
+                    <Send size={13} /> Mesaj yaz
+                  </Link>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="px-4 py-8 text-center text-[13px] text-ink-400">Şu an sitede kimse yok.</p>
+        )}
+      </section>
+
       <div className="grid gap-4 lg:grid-cols-[340px_1fr]">
         {/* Konuşma listesi — telefonda konuşma açıkken gizlenir */}
-        <section className={cn('rounded-xl border border-ink-100 bg-white shadow-xs', secili ? 'max-lg:hidden' : '')}>
+        <section className={cn('rounded-xl border border-ink-100 bg-white shadow-xs', secili || hedefSekme ? 'max-lg:hidden' : '')}>
           <header className="flex items-center justify-between border-b border-ink-100 px-4 py-3">
             <h2 className="text-[14px] font-semibold text-ink-900">Konuşmalar</h2>
             {okunmamis > 0 ? (
@@ -171,8 +249,31 @@ export default async function DestekSayfasi({
         </section>
 
         {/* Konuşma */}
-        <section className={cn('flex min-h-[520px] flex-col rounded-xl border border-ink-100 bg-white shadow-xs', secili ? '' : 'max-lg:hidden')}>
-          {aktif ? (
+        <section
+          className={cn('flex min-h-[520px] flex-col rounded-xl border border-ink-100 bg-white shadow-xs', secili || hedefSekme ? '' : 'max-lg:hidden')}
+        >
+          {hedefSekme ? (
+            <>
+              <header className="flex flex-wrap items-center gap-3 border-b border-ink-100 px-4 py-3">
+                <Link href="/admin/destek" prefetch={false} className="text-[13px] font-semibold text-brand-600 lg:hidden">
+                  ← Geri
+                </Link>
+                <div className="min-w-0 flex-1">
+                  <b className="block text-[14px] font-semibold text-ink-900">Ziyaretçiye ilk mesaj</b>
+                  <span className="block truncate text-[12px] text-ink-400">
+                    {hedef
+                      ? `${hedef.cihaz === 'mobil' ? 'Telefon' : 'Bilgisayar'} · ${sayfaAdi(hedef.sayfa)} · ${sure(hedef.ilk)}`
+                      : 'Ziyaretçi siteden ayrılmış olabilir — mesaj, siteye dönerse görünür.'}
+                  </span>
+                </div>
+              </header>
+              <div className="flex-1 bg-ink-25 px-4 py-5 text-[13px] leading-relaxed text-ink-600">
+                Mesajınız ziyaretçinin ekranında sağ altta kart olarak açılır (en geç ~15 sn). Ziyaretçi cevap yazarsa konuşma
+                soldaki listeye düşer ve Telegram&apos;a bildirim gelir.
+              </div>
+              <MesajKutusu hedef={{ sekme: hedefSekme }} hazir={ILK_MESAJLAR} />
+            </>
+          ) : aktif ? (
             <>
               <header className="flex flex-wrap items-center gap-3 border-b border-ink-100 px-4 py-3">
                 <Link href="/admin/destek" prefetch={false} className="text-[13px] font-semibold text-brand-600 lg:hidden">
@@ -216,39 +317,10 @@ export default async function DestekSayfasi({
                     </div>
                   </div>
                 ))}
+                <AltaKaydir n={konusma.length} />
               </div>
 
-              <form action={cevapGonder} className="border-t border-ink-100 p-3">
-                <input type="hidden" name="oturum" value={aktif.id} />
-                <div className="mb-2 flex flex-wrap gap-1.5">
-                  {HAZIR_CEVAPLAR.map((h) => (
-                    <button
-                      key={h}
-                      type="submit"
-                      name="metin"
-                      value={h}
-                      className="rounded-full border border-ink-200 bg-white px-2.5 py-1 text-left text-[11.5px] text-ink-800 hover:border-brand-300 hover:text-brand-700"
-                    >
-                      {h.length > 48 ? `${h.slice(0, 46)}…` : h}
-                    </button>
-                  ))}
-                </div>
-                <div className="flex items-end gap-2">
-                  <textarea
-                    name="metin"
-                    rows={2}
-                    maxLength={2000}
-                    placeholder="Cevabınızı yazın… (ürün bağlantısı yapıştırabilirsiniz)"
-                    className="min-h-11 flex-1 resize-y rounded-lg border border-ink-200 px-3 py-2 text-[13.5px] outline-none focus:border-brand-600"
-                  />
-                  <button
-                    type="submit"
-                    className="inline-flex h-11 items-center gap-1.5 rounded-lg bg-brand-700 px-4 text-[13px] font-semibold text-white hover:bg-brand-800"
-                  >
-                    <Send size={15} /> Gönder
-                  </button>
-                </div>
-              </form>
+              <MesajKutusu key={aktif.id} hedef={{ oturum: aktif.id }} hazir={HAZIR_CEVAPLAR} />
             </>
           ) : (
             <p className="m-auto flex flex-col items-center gap-2 px-6 text-center text-[13px] text-ink-400">
@@ -259,23 +331,6 @@ export default async function DestekSayfasi({
         </section>
       </div>
 
-      {anlik.sayfalar.length ? (
-        <section className="mt-5 rounded-xl border border-ink-100 bg-white shadow-xs">
-          <header className="border-b border-ink-100 px-4 py-3">
-            <h2 className="text-[14px] font-semibold text-ink-900">Ziyaretçiler şu an hangi sayfada</h2>
-          </header>
-          <ul className="divide-y divide-ink-50">
-            {anlik.sayfalar.map((s) => (
-              <li key={s.sayfa} className="flex items-center justify-between gap-3 px-4 py-2.5 text-[13px]">
-                <a href={s.sayfa} target="_blank" rel="noreferrer" className="truncate text-brand-600 hover:underline">
-                  {s.sayfa}
-                </a>
-                <b className="shrink-0 font-semibold text-ink-900 tabular-nums">{s.n} kişi</b>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
     </>
   )
 }

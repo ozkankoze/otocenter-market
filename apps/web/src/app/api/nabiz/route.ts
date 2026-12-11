@@ -4,7 +4,12 @@ import { nabiz } from '@/server/destek'
 
 export const dynamic = 'force-dynamic'
 
-/** Anlık ziyaretçi nabzı: açık sekme 30 sn'de bir çağırır. Kişisel veri yok. */
+/**
+ * Anlık ziyaretçi nabzı: açık sekme 15 sn'de bir çağırır. Kişisel veri yok.
+ * Yanıt: { yeni } — yöneticinin bu ziyaretçiye attığı, okunmamış mesaj sayısı.
+ * Yönetici ilk mesajı panelden attıysa destek çerezi burada verilir.
+ */
+const CEREZ = 'ocm.destek'
 const govde = z.object({
   sekme: z.string().min(8).max(40),
   sayfa: z.string().min(1).max(300),
@@ -15,9 +20,21 @@ const govde = z.object({
 export async function POST(request: NextRequest) {
   try {
     const p = govde.safeParse(await request.json())
-    if (p.success) await nabiz(p.data.sekme, p.data.sayfa, p.data.kaynak ?? null, p.data.cihaz ?? null)
+    if (!p.success) return NextResponse.json({ yeni: 0 })
+    const cerez = request.cookies.get(CEREZ)?.value ?? null
+    const s = await nabiz(p.data.sekme, p.data.sayfa, p.data.kaynak ?? null, p.data.cihaz ?? null, cerez)
+    const yanit = NextResponse.json({ yeni: s.yeni }, { headers: { 'Cache-Control': 'no-store' } })
+    if (s.oturum && s.oturum !== cerez) {
+      yanit.cookies.set(CEREZ, s.oturum, {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: process.env.NODE_ENV === 'production',
+        path: '/',
+        maxAge: 60 * 60 * 24 * 30,
+      })
+    }
+    return yanit
   } catch {
-    // nabız kaybı önemsiz
+    return NextResponse.json({ yeni: 0 }) // nabız kaybı önemsiz
   }
-  return new NextResponse(null, { status: 204 })
 }
