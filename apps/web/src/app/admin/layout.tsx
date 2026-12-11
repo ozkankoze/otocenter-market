@@ -5,6 +5,7 @@ import { ExternalLink, LogOut } from 'lucide-react'
 import { db } from '@ocm/db'
 import { AdminMobileNav, AdminSidebar } from '@/components/admin/shell'
 import { getAdminSession } from '@/server/admin/auth'
+import { okunmamisToplam } from '@/server/destek'
 
 export const dynamic = 'force-dynamic'
 
@@ -29,15 +30,16 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     .where('status', '=', 'OPEN')
     .executeTakeFirst()
   const openConflicts = Number(conflicts?.n ?? 0)
+  const destek = await okunmamisToplam()
   const basHarf = (session.name || session.email || 'A').trim().charAt(0).toLocaleUpperCase('tr-TR')
 
   return (
     <div className="flex min-h-screen bg-[#F3F6FA]">
-      <AdminSidebar active={pathname} openConflicts={openConflicts} />
+      <AdminSidebar active={pathname} openConflicts={openConflicts} destek={destek} />
 
       <div className="min-w-0 flex-1">
         <header className="sticky top-0 z-40 flex h-16 items-center gap-3 border-b border-ink-100 bg-white/90 px-4 backdrop-blur sm:px-6">
-          <AdminMobileNav active={pathname} openConflicts={openConflicts} />
+          <AdminMobileNav active={pathname} openConflicts={openConflicts} destek={destek} />
 
           <Link
             href="/"

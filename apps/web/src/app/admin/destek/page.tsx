@@ -1,0 +1,235 @@
+import Link from 'next/link'
+import { MessageCircle, Send, Smartphone, Users } from 'lucide-react'
+import { requireAdmin } from '@/server/admin/auth'
+import { PageHeader } from '@/components/admin/shell'
+import { OtomatikYenile } from '@/components/admin/otomatik-yenile'
+import { cn, formatDateTime } from '@/lib/utils'
+import { anlikZiyaretciler, gecerliOturum, mesajlar, okunduIsaretle, oturumlar } from '@/server/destek'
+import { cevapGonder, durumDegistir } from './islemler'
+import { MesajMetni } from '@/components/destek/mesaj-metni'
+
+export const dynamic = 'force-dynamic'
+export const metadata = { title: 'Canlı Destek' }
+
+const HAZIR_CEVAPLAR = [
+  'Merhaba, hoş geldiniz! Aracınızın marka, model, yıl ve motor bilgisini yazar mısınız?',
+  'Bugün saat 14:00’e kadar verilen siparişler aynı gün kargoya verilir.',
+  'Ürünlerimizin tamamı orijinal ve faturalıdır.',
+]
+
+const saat = (iso: string) =>
+  new Intl.DateTimeFormat('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' }).format(new Date(iso))
+
+export default async function DestekSayfasi({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | undefined>>
+}) {
+  await requireAdmin()
+  const sp = await searchParams
+  const secili = gecerliOturum(sp.oturum) ? sp.oturum : null
+  if (secili) await okunduIsaretle(secili, 'ADMIN')
+
+  const [liste, konusma, anlik] = await Promise.all([
+    oturumlar(),
+    secili ? mesajlar(secili) : Promise.resolve([]),
+    anlikZiyaretciler(),
+  ])
+  const aktif = liste.find((o) => o.id === secili) ?? null
+  const okunmamis = liste.reduce((t, o) => t + o.okunmamis, 0)
+
+  return (
+    <>
+      <OtomatikYenile saniye={5} sayi={okunmamis} />
+      <PageHeader
+        eyebrow="Müşteri"
+        title="Canlı Destek"
+        description="Sitedeki sohbet balonundan gelen mesajlar. Sayfa 5 saniyede bir kendini yeniler; yeni mesajda kısa bir ses çalar."
+      />
+
+      <div className="mb-5 grid grid-cols-3 gap-2 sm:gap-3">
+        <div className="rounded-xl border border-ink-100 bg-white px-4 py-3 shadow-xs">
+          <span className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-ink-600 uppercase">
+            <span className="relative flex h-2 w-2">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent-600 opacity-60" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-accent-600" />
+            </span>
+            Şu an sitede
+          </span>
+          <b className="mt-1 block text-[24px] font-bold text-ink-900 tabular-nums">{anlik.toplam}</b>
+        </div>
+        <div className="rounded-xl border border-ink-100 bg-white px-4 py-3 shadow-xs">
+          <span className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-ink-600 uppercase">
+            <Users size={13} /> Reklamdan
+          </span>
+          <b className="mt-1 block text-[24px] font-bold text-ink-900 tabular-nums">{anlik.reklam}</b>
+        </div>
+        <div className="rounded-xl border border-ink-100 bg-white px-4 py-3 shadow-xs">
+          <span className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-ink-600 uppercase">
+            <Smartphone size={13} /> Mobil
+          </span>
+          <b className="mt-1 block text-[24px] font-bold text-ink-900 tabular-nums">{anlik.mobil}</b>
+        </div>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-[340px_1fr]">
+        {/* Konuşma listesi — telefonda konuşma açıkken gizlenir */}
+        <section className={cn('rounded-xl border border-ink-100 bg-white shadow-xs', secili ? 'max-lg:hidden' : '')}>
+          <header className="flex items-center justify-between border-b border-ink-100 px-4 py-3">
+            <h2 className="text-[14px] font-semibold text-ink-900">Konuşmalar</h2>
+            {okunmamis > 0 ? (
+              <span className="rounded-full bg-danger px-2 py-0.5 text-[11px] font-bold text-white">{okunmamis} yeni</span>
+            ) : null}
+          </header>
+          {liste.length ? (
+            <ul className="max-h-[640px] divide-y divide-ink-50 overflow-y-auto">
+              {liste.map((o) => (
+                <li key={o.id}>
+                  <Link
+                    href={`/admin/destek?oturum=${o.id}`}
+                    prefetch={false}
+                    className={cn(
+                      'block px-4 py-3 transition-colors hover:bg-ink-25',
+                      o.id === secili ? 'bg-brand-50' : '',
+                    )}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <b className={cn('truncate text-[13.5px]', o.okunmamis ? 'font-bold text-ink-900' : 'font-semibold text-ink-800')}>
+                        {o.ad || o.iletisim || 'Ziyaretçi'}
+                      </b>
+                      <span className="shrink-0 text-[11.5px] text-ink-400">{saat(o.sonMesaj)}</span>
+                    </div>
+                    <div className="mt-0.5 flex items-center gap-2">
+                      <span className={cn('flex-1 truncate text-[12.5px]', o.okunmamis ? 'text-ink-900' : 'text-ink-400')}>
+                        {o.sonGonderen === 'ADMIN' ? 'Siz: ' : ''}
+                        {o.sonMetin}
+                      </span>
+                      {o.okunmamis ? (
+                        <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-700 px-1 text-[11px] font-bold text-white">
+                          {o.okunmamis}
+                        </span>
+                      ) : o.durum === 'KAPALI' ? (
+                        <span className="text-[10.5px] font-semibold text-ink-400">KAPALI</span>
+                      ) : null}
+                    </div>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="flex flex-col items-center gap-2 px-4 py-12 text-center text-[13px] text-ink-400">
+              <MessageCircle size={22} />
+              Henüz mesaj yok. Sitedeki &quot;Canlı Destek&quot; balonundan yazılan mesajlar burada görünür.
+            </p>
+          )}
+        </section>
+
+        {/* Konuşma */}
+        <section className={cn('flex min-h-[520px] flex-col rounded-xl border border-ink-100 bg-white shadow-xs', secili ? '' : 'max-lg:hidden')}>
+          {aktif ? (
+            <>
+              <header className="flex flex-wrap items-center gap-3 border-b border-ink-100 px-4 py-3">
+                <Link href="/admin/destek" prefetch={false} className="text-[13px] font-semibold text-brand-600 lg:hidden">
+                  ← Konuşmalar
+                </Link>
+                <div className="min-w-0 flex-1">
+                  <b className="block truncate text-[14px] font-semibold text-ink-900">{aktif.ad || 'Ziyaretçi'}</b>
+                  <span className="block truncate text-[12px] text-ink-400">
+                    {aktif.iletisim ? (
+                      <a href={`tel:${aktif.iletisim.replace(/[^0-9+]/g, '')}`} className="font-semibold text-brand-600">
+                        {aktif.iletisim}
+                      </a>
+                    ) : (
+                      'Telefon bırakmadı'
+                    )}
+                    {aktif.sayfa ? ` · yazdığı sayfa: ${aktif.sayfa}` : ''}
+                  </span>
+                </div>
+                <form action={durumDegistir}>
+                  <input type="hidden" name="oturum" value={aktif.id} />
+                  <input type="hidden" name="durum" value={aktif.durum === 'ACIK' ? 'KAPALI' : 'ACIK'} />
+                  <button className="h-8 rounded-lg border border-ink-200 px-2.5 text-[12px] font-medium text-ink-800 hover:border-brand-300">
+                    {aktif.durum === 'ACIK' ? 'Konuşmayı kapat' : 'Yeniden aç'}
+                  </button>
+                </form>
+              </header>
+
+              <div className="flex-1 space-y-2.5 overflow-y-auto bg-ink-25 px-4 py-4 lg:max-h-[520px]">
+                {konusma.map((m) => (
+                  <div key={m.id} className={cn('flex', m.gonderen === 'ADMIN' ? 'justify-end' : 'justify-start')}>
+                    <div
+                      className={cn(
+                        'max-w-[80%] rounded-2xl px-3.5 py-2 text-[13.5px] leading-relaxed whitespace-pre-wrap shadow-xs',
+                        m.gonderen === 'ADMIN' ? 'rounded-tr-sm bg-brand-700 text-white' : 'rounded-tl-sm bg-white text-ink-800',
+                      )}
+                    >
+                      <MesajMetni metin={m.metin} acik={m.gonderen === 'ADMIN'} />
+                      <span className={cn('mt-0.5 block text-right text-[10.5px]', m.gonderen === 'ADMIN' ? 'text-white/60' : 'text-ink-400')}>
+                        {formatDateTime(m.olusturma)}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <form action={cevapGonder} className="border-t border-ink-100 p-3">
+                <input type="hidden" name="oturum" value={aktif.id} />
+                <div className="mb-2 flex flex-wrap gap-1.5">
+                  {HAZIR_CEVAPLAR.map((h) => (
+                    <button
+                      key={h}
+                      type="submit"
+                      name="metin"
+                      value={h}
+                      className="rounded-full border border-ink-200 bg-white px-2.5 py-1 text-left text-[11.5px] text-ink-800 hover:border-brand-300 hover:text-brand-700"
+                    >
+                      {h.length > 48 ? `${h.slice(0, 46)}…` : h}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex items-end gap-2">
+                  <textarea
+                    name="metin"
+                    rows={2}
+                    maxLength={2000}
+                    placeholder="Cevabınızı yazın… (ürün bağlantısı yapıştırabilirsiniz)"
+                    className="min-h-11 flex-1 resize-y rounded-lg border border-ink-200 px-3 py-2 text-[13.5px] outline-none focus:border-brand-600"
+                  />
+                  <button
+                    type="submit"
+                    className="inline-flex h-11 items-center gap-1.5 rounded-lg bg-brand-700 px-4 text-[13px] font-semibold text-white hover:bg-brand-800"
+                  >
+                    <Send size={15} /> Gönder
+                  </button>
+                </div>
+              </form>
+            </>
+          ) : (
+            <p className="m-auto flex flex-col items-center gap-2 px-6 text-center text-[13px] text-ink-400">
+              <MessageCircle size={26} />
+              Soldan bir konuşma seçin.
+            </p>
+          )}
+        </section>
+      </div>
+
+      {anlik.sayfalar.length ? (
+        <section className="mt-5 rounded-xl border border-ink-100 bg-white shadow-xs">
+          <header className="border-b border-ink-100 px-4 py-3">
+            <h2 className="text-[14px] font-semibold text-ink-900">Ziyaretçiler şu an hangi sayfada</h2>
+          </header>
+          <ul className="divide-y divide-ink-50">
+            {anlik.sayfalar.map((s) => (
+              <li key={s.sayfa} className="flex items-center justify-between gap-3 px-4 py-2.5 text-[13px]">
+                <a href={s.sayfa} target="_blank" rel="noreferrer" className="truncate text-brand-600 hover:underline">
+                  {s.sayfa}
+                </a>
+                <b className="shrink-0 font-semibold text-ink-900 tabular-nums">{s.n} kişi</b>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </>
+  )
+}

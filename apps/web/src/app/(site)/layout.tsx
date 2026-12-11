@@ -1,6 +1,7 @@
 import { Header } from '@/components/layout/header'
 import { Footer } from '@/components/layout/footer'
-import { WhatsAppButton } from '@/components/layout/whatsapp-button'
+import { SohbetBalonu } from '@/components/layout/sohbet-balonu'
+import { ZiyaretciNabzi } from '@/components/analytics/ziyaretci-nabzi'
 import { SepetBildirimi } from '@/components/sepet/sepet-bildirimi'
 import { SiteJsonLd } from '@/components/seo/site-jsonld'
 import { GoogleTag } from '@/components/analytics/google-tag'
@@ -31,7 +32,8 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         {children}
       </main>
       <Footer menu={menu} />
-      <WhatsAppButton />
+      <SohbetBalonu />
+      <ZiyaretciNabzi />
       <SepetBildirimi />
       <GoogleTag />
       <CerezBandi />

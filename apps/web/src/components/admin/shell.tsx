@@ -7,6 +7,7 @@ import {
   FolderTree,
   Hash,
   LayoutDashboard,
+  MessageCircle,
   Link2,
   Menu,
   Package,
@@ -22,6 +23,7 @@ export const ADMIN_NAV: ReadonlyArray<{ href: string; label: string; group: stri
   { href: '/admin', label: 'Genel Bakış', group: 'Genel', icon: LayoutDashboard },
   { href: '/admin/tum-siparisler', label: 'Tüm Siparişler', group: 'Satış', icon: ShoppingBag },
   { href: '/admin/karlilik', label: 'Kârlılık', group: 'Satış', icon: TrendingUp },
+  { href: '/admin/destek', label: 'Canlı Destek', group: 'Satış', icon: MessageCircle },
   { href: '/admin/siparisler', label: 'Site Siparişleri', group: 'Satış', icon: ClipboardList },
   { href: '/admin/urunler', label: 'Ürünler', group: 'Katalog', icon: Package },
   { href: '/admin/kategoriler', label: 'Kategoriler', group: 'Katalog', icon: FolderTree },
@@ -38,7 +40,7 @@ function aktifMi(href: string, active: string) {
   return href === '/admin' ? active === '/admin' : active.startsWith(href)
 }
 
-function NavListe({ active, openConflicts }: { active: string; openConflicts: number }) {
+function NavListe({ active, openConflicts, destek = 0 }: { active: string; openConflicts: number; destek?: number }) {
   const groups = [...new Set(ADMIN_NAV.map((n) => n.group))]
   return (
     <nav className="px-3 py-4">
@@ -70,6 +72,11 @@ function NavListe({ active, openConflicts }: { active: string; openConflicts: nu
                       className={cn('shrink-0', isActive ? 'text-brand-300' : 'text-white/45 group-hover:text-white/80')}
                     />
                     <span className="flex-1 truncate">{item.label}</span>
+                    {item.href === '/admin/destek' && destek > 0 ? (
+                      <span className="rounded-full bg-[#3ddc84] px-1.5 py-px text-[10.5px] font-bold text-brand-900">
+                        {destek}
+                      </span>
+                    ) : null}
                     {item.href === '/admin/cakismalar' && openConflicts > 0 ? (
                       <span className="rounded-full bg-danger px-1.5 py-px text-[10.5px] font-bold text-white">
                         {openConflicts}
@@ -100,7 +107,7 @@ function Marka() {
   )
 }
 
-export function AdminSidebar({ active, openConflicts }: { active: string; openConflicts: number }) {
+export function AdminSidebar({ active, openConflicts, destek = 0 }: { active: string; openConflicts: number; destek?: number }) {
   return (
     <aside className="hidden w-[248px] shrink-0 bg-brand-900 lg:block">
       <div className="sticky top-0 flex max-h-screen flex-col">
@@ -108,7 +115,7 @@ export function AdminSidebar({ active, openConflicts }: { active: string; openCo
           <Marka />
         </div>
         <div className="flex-1 overflow-y-auto">
-          <NavListe active={active} openConflicts={openConflicts} />
+          <NavListe active={active} openConflicts={openConflicts} destek={destek} />
         </div>
         <div className="border-t border-white/8 px-5 py-3 text-[11.5px] text-white/40">otocentermarket.com</div>
       </div>
@@ -117,16 +124,19 @@ export function AdminSidebar({ active, openConflicts }: { active: string; openCo
 }
 
 /** Telefon ve tablet: üst çubukta açılır menü (JS gerektirmez). */
-export function AdminMobileNav({ active, openConflicts }: { active: string; openConflicts: number }) {
+export function AdminMobileNav({ active, openConflicts, destek = 0 }: { active: string; openConflicts: number; destek?: number }) {
   const aktif = ADMIN_NAV.find((n) => aktifMi(n.href, active))
   return (
     <details className="group relative lg:hidden">
       <summary className="flex h-10 cursor-pointer list-none items-center gap-2 rounded-lg border border-ink-200 bg-white px-3 text-[13px] font-semibold text-ink-800 [&::-webkit-details-marker]:hidden">
         <Menu size={17} />
         {aktif?.label ?? 'Menü'}
+        {destek > 0 ? (
+          <span className="rounded-full bg-danger px-1.5 py-px text-[10.5px] font-bold text-white">{destek}</span>
+        ) : null}
       </summary>
       <div className="absolute top-12 left-0 z-50 w-[270px] overflow-hidden rounded-xl bg-brand-900 shadow-lg ring-1 ring-black/10">
-        <NavListe active={active} openConflicts={openConflicts} />
+        <NavListe active={active} openConflicts={openConflicts} destek={destek} />
       </div>
     </details>
   )

@@ -9,6 +9,8 @@ import { trendyolSiparisleri } from '@/server/pazaryeri/trendyol'
 import { hepsiburadaSiparisleri } from '@/server/pazaryeri/hepsiburada'
 import { siteSiparisleri } from '@/server/pazaryeri/site'
 import { alisTutarlari, karHesapla, maliyetAnahtari } from '@/server/pazaryeri/kar'
+import { anlikZiyaretciler, okunmamisToplam } from '@/server/destek'
+import { OtomatikYenile } from '@/components/admin/otomatik-yenile'
 import type { Kanal, PazaryeriSiparis } from '@/server/pazaryeri/ortak'
 
 const gunAnahtari = (d: Date) =>
@@ -42,6 +44,7 @@ export default async function AdminDashboard() {
     bagli: kanallar.find((x) => x.kanal === k)?.yapilandirildi ?? false,
     ...ozet(siparisler.filter((x) => x.kanal === k && x.tarih.getTime() >= yediGunOnce)),
   }))
+  const [anlik, destekYeni] = await Promise.all([anlikZiyaretciler(), okunmamisToplam()])
   const karAdaylari = siparisler.filter(
     (x) => x.durum !== 'IPTAL' && x.durum !== 'IADE' && x.tarih.getTime() >= Date.now() - 14 * 24 * 60 * 60 * 1000,
   )
@@ -74,6 +77,25 @@ export default async function AdminDashboard() {
           </Link>
         }
       />
+
+      <OtomatikYenile saniye={30} sayi={destekYeni} />
+      <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-ink-100 bg-white px-4 py-3 shadow-xs">
+        <span className="relative flex h-2.5 w-2.5">
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent-600 opacity-60" />
+          <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-accent-600" />
+        </span>
+        <span className="text-[13.5px] text-ink-800">
+          Şu an sitede <b className="font-bold text-ink-900">{anlik.toplam} kişi</b>
+          <span className="text-ink-400"> · {anlik.reklam} reklamdan · {anlik.mobil} mobil</span>
+        </span>
+        <Link
+          href="/admin/destek"
+          prefetch={false}
+          className={`ml-auto rounded-full px-3 py-1 text-[12.5px] font-semibold ${destekYeni ? 'bg-danger text-white' : 'bg-ink-50 text-ink-800'}`}
+        >
+          {destekYeni ? `${destekYeni} yeni destek mesajı` : 'Canlı Destek'} →
+        </Link>
+      </div>
 
       <div className="mb-6 grid grid-cols-2 gap-3 xl:grid-cols-5">
         <StatTile label="Bugün" value={bugunku.adet} hint={`${tl(bugunku.ciro)} satış`} tone="brand" icon={CalendarDays} />
