@@ -35,7 +35,7 @@ function kaynakBul(): string {
     const ref = document.referrer
     let k = 'direkt'
     if (q.has('gclid') || q.has('gbraid') || q.has('wbraid') || /cpc|ads/i.test(q.get('utm_medium') ?? '')) k = 'reklam'
-    else if (/google\./i.test(ref)) k = 'google'
+    else if (/google\./i.test(ref) || /com\.google|googlequicksearchbox/i.test(ref) || /google/i.test(q.get('utm_source') ?? '')) k = 'google'
     else if (/facebook|instagram|t\.co|twitter|tiktok/i.test(ref)) k = 'sosyal'
     else if (ref && !ref.includes(window.location.host)) k = 'diger'
     sessionStorage.setItem('ocm.kaynak', k)
