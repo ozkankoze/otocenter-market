@@ -4,7 +4,7 @@ import { requireAdmin } from '@/server/admin/auth'
 import { PageHeader } from '@/components/admin/shell'
 import { OtomatikYenile } from '@/components/admin/otomatik-yenile'
 import { cn, formatDateTime } from '@/lib/utils'
-import { anlikZiyaretciler, gecerliOturum, mesajlar, okunduIsaretle, oturumlar, sitedekiZiyaretciler } from '@/server/destek'
+import { anlikZiyaretciler, gecerliOturum, mesajlar, okunduIsaretle, oturumlar, sitedekiZiyaretciler, ziyaretIstatistik } from '@/server/destek'
 import { durumDegistir, telegramBaglaIslem } from './islemler'
 import { AltaKaydir, MesajKutusu } from './mesaj-kutusu'
 import { telegramDurumu } from '@/server/telegram'
@@ -49,12 +49,13 @@ export default async function DestekSayfasi({
   const hedefSekme = !secili && sp.ziyaretci && /^[a-z0-9-]{8,40}$/i.test(sp.ziyaretci) ? sp.ziyaretci : null
   if (secili) await okunduIsaretle(secili, 'ADMIN')
 
-  const [liste, konusma, anlik, tg, sitedekiler] = await Promise.all([
+  const [liste, konusma, anlik, tg, sitedekiler, istatistik] = await Promise.all([
     oturumlar(),
     secili ? mesajlar(secili) : Promise.resolve([]),
     anlikZiyaretciler(),
     telegramDurumu(),
     sitedekiZiyaretciler(),
+    ziyaretIstatistik(),
   ])
   const hedef = hedefSekme ? (sitedekiler.find((z) => z.sekme === hedefSekme) ?? null) : null
   const TG_MESAJ: Record<string, { metin: string; iyi: boolean }> = {
@@ -137,6 +138,64 @@ export default async function DestekSayfasi({
           <b className="mt-1 block text-[24px] font-bold text-ink-900 tabular-nums">{anlik.mobil}</b>
         </div>
       </div>
+
+      {istatistik.donemler.length ? (
+        <section className="mb-5 overflow-hidden rounded-xl border border-ink-100 bg-white shadow-xs">
+          <header className="flex flex-wrap items-baseline justify-between gap-2 border-b border-ink-100 px-4 py-3">
+            <h2 className="text-[14px] font-semibold text-ink-900">Ziyaretler</h2>
+            <span className="text-[11.5px] text-ink-400">
+              Her açılan sekme bir ziyaret sayılır
+              {istatistik.baslangic ? ` · sayım ${new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', timeZone: 'Europe/Istanbul' }).format(new Date(istatistik.baslangic))} tarihinden beri` : ''}
+            </span>
+          </header>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[560px] text-[13px]">
+              <thead>
+                <tr className="bg-ink-25 text-left text-[11px] font-semibold tracking-wide text-ink-600 uppercase">
+                  <th className="px-4 py-2">Dönem</th>
+                  <th className="px-3 py-2 text-right">Toplam</th>
+                  <th className="px-3 py-2 text-right">Google Reklam</th>
+                  <th className="px-3 py-2 text-right">Google (ücretsiz)</th>
+                  <th className="px-3 py-2 text-right">Direkt</th>
+                  <th className="px-3 py-2 text-right">Sosyal / diğer</th>
+                  <th className="px-4 py-2 text-right">Mobil</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-ink-50 tabular-nums">
+                {istatistik.donemler.map((d) => {
+                  const yuzde = (n: number) => (d.toplam ? ` (%${Math.round((n / d.toplam) * 100)})` : '')
+                  return (
+                    <tr key={d.etiket}>
+                      <td className="px-4 py-2.5 font-medium text-ink-800">{d.etiket}</td>
+                      <td className="px-3 py-2.5 text-right text-[15px] font-bold text-ink-900">{d.toplam.toLocaleString('tr-TR')}</td>
+                      <td className="px-3 py-2.5 text-right font-semibold text-warning">
+                        {d.reklam.toLocaleString('tr-TR')}
+                        <span className="font-normal text-ink-400">{yuzde(d.reklam)}</span>
+                      </td>
+                      <td className="px-3 py-2.5 text-right text-ink-800">
+                        {d.google.toLocaleString('tr-TR')}
+                        <span className="text-ink-400">{yuzde(d.google)}</span>
+                      </td>
+                      <td className="px-3 py-2.5 text-right text-ink-800">
+                        {d.direkt.toLocaleString('tr-TR')}
+                        <span className="text-ink-400">{yuzde(d.direkt)}</span>
+                      </td>
+                      <td className="px-3 py-2.5 text-right text-ink-800">
+                        {d.diger.toLocaleString('tr-TR')}
+                        <span className="text-ink-400">{yuzde(d.diger)}</span>
+                      </td>
+                      <td className="px-4 py-2.5 text-right text-ink-800">
+                        {d.mobil.toLocaleString('tr-TR')}
+                        <span className="text-ink-400">{yuzde(d.mobil)}</span>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ) : null}
 
       <section className="mb-5 rounded-xl border border-ink-100 bg-white shadow-xs">
         <header className="flex items-center justify-between border-b border-ink-100 px-4 py-3">

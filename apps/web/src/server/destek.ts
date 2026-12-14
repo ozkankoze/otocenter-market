@@ -173,12 +173,74 @@ export async function nabiz(
     ON CONFLICT (sekme_id) DO UPDATE SET sayfa = EXCLUDED.sayfa, son = now(),
       destek_oturum = coalesce(EXCLUDED.destek_oturum, ziyaretci_nabiz.destek_oturum)
     RETURNING destek_oturum`.execute(db)
+  // Kalıcı ziyaret kaydı (istatistik): sekmenin ilk nabzında açılır, sonra dakikada bir güncellenir
+  try {
+    await sql`
+      INSERT INTO ziyaret (sekme_id, kaynak, cihaz, ilk_sayfa)
+      VALUES (${sekme}, ${kaynak ? temizle(kaynak, 20) : null}, ${cihaz ? temizle(cihaz, 10) : null}, ${temizle(sayfa, 300)})
+      ON CONFLICT (sekme_id) DO UPDATE SET son = now() WHERE ziyaret.son < now() - interval '1 minute'`.execute(db)
+  } catch {
+    /* migration 0012 uygulanmadıysa nabız bozulmasın */
+  }
   // Eski kayıtları ara sıra temizle
-  if (Math.random() < 0.05) await sql`DELETE FROM ziyaretci_nabiz WHERE son < now() - interval '1 hour'`.execute(db)
+  if (Math.random() < 0.05) {
+    await sql`DELETE FROM ziyaretci_nabiz WHERE son < now() - interval '1 hour'`.execute(db)
+    await sql`DELETE FROM ziyaret WHERE ilk < now() - interval '90 days'`.execute(db).catch(() => undefined)
+  }
   const oturum = r.rows[0]?.destek_oturum ?? null
   if (!oturum) return { oturum: null, yeni: 0 }
   const o = await sql<{ n: number }>`SELECT okunmamis_ziyaretci AS n FROM destek_oturum WHERE id = ${oturum}::uuid`.execute(db)
   return { oturum, yeni: Number(o.rows[0]?.n ?? 0) }
+}
+
+export interface ZiyaretDonemi {
+  etiket: string
+  toplam: number
+  reklam: number
+  google: number
+  direkt: number
+  diger: number
+  mobil: number
+}
+
+/** Son 24 saat / 7 gün / 30 gün ziyaret sayıları ve kaynakları. */
+export async function ziyaretIstatistik(): Promise<{ donemler: ZiyaretDonemi[]; baslangic: string | null }> {
+  try {
+    const r = await sql<{
+      d: string
+      toplam: string
+      reklam: string
+      google: string
+      direkt: string
+      diger: string
+      mobil: string
+    }>`
+      WITH d(d, aralik, sira) AS (VALUES ('Son 24 saat', interval '24 hours', 1), ('Son 7 gün', interval '7 days', 2), ('Son 30 gün', interval '30 days', 3))
+      SELECT d.d,
+        count(z.*)::text AS toplam,
+        count(*) FILTER (WHERE z.kaynak = 'reklam')::text AS reklam,
+        count(*) FILTER (WHERE z.kaynak = 'google')::text AS google,
+        count(*) FILTER (WHERE z.kaynak = 'direkt' OR (z.kaynak IS NULL AND z.sekme_id IS NOT NULL))::text AS direkt,
+        count(*) FILTER (WHERE z.kaynak IN ('sosyal', 'diger'))::text AS diger,
+        count(*) FILTER (WHERE z.cihaz = 'mobil')::text AS mobil
+      FROM d LEFT JOIN ziyaret z ON z.ilk > now() - d.aralik
+      GROUP BY d.d, d.sira ORDER BY d.sira`.execute(db)
+    const b = await sql<{ ilk: Date | null }>`SELECT min(ilk) AS ilk FROM ziyaret`.execute(db)
+    return {
+      donemler: r.rows.map((x) => ({
+        etiket: x.d,
+        toplam: Number(x.toplam),
+        reklam: Number(x.reklam),
+        google: Number(x.google),
+        direkt: Number(x.direkt),
+        diger: Number(x.diger),
+        mobil: Number(x.mobil),
+      })),
+      baslangic: b.rows[0]?.ilk ? new Date(b.rows[0].ilk).toISOString() : null,
+    }
+  } catch {
+    return { donemler: [], baslangic: null }
+  }
 }
 
 export interface SitedekiZiyaretci {
