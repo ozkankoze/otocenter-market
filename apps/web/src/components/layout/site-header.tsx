@@ -39,7 +39,8 @@ function navLinks(menu: MegaMenuData): Array<{ label: string; href: string }> {
     ...menu.vehicleTypes
       .filter((t) => t.brandCount > 0)
       .map((t) => ({ label: t.name, href: `/${t.slug}` })),
-    ...menu.groups.map((g) => ({ label: g.name, href: `/${g.slug}` })),
+    // Yalnızca ilk grup (Filtreler) çubukta; diğer gruplar "Kategoriler" menüsünde
+    ...menu.groups.slice(0, 1).map((g) => ({ label: g.name, href: `/${g.slug}` })),
     { label: 'Markalar', href: '/markalar' },
     { label: 'Kampanyalar', href: '/kampanyalar' },
   ]
@@ -351,65 +352,72 @@ export function SiteHeader({
               data-testid="mega-menu"
             >
               <div className="ocm-container grid grid-cols-[1fr_1fr_1fr_290px] gap-9 py-8">
-                {menu.groups.slice(0, 2).map((group) => (
-                  <div key={group.code}>
-                    <h3 className="mb-3 border-b border-ink-100 pb-2 text-[11px] font-bold tracking-wider text-brand-600 uppercase">
-                      {group.name}
+                {/* Tüm kategori grupları — sütunlara akar */}
+                <div className="col-span-3 max-h-[70vh] columns-3 gap-9 overflow-y-auto pr-2">
+                  {menu.groups.map((group) => (
+                    <div key={group.code} className="mb-5 break-inside-avoid">
+                      <h3 className="mb-2 border-b border-ink-100 pb-2 text-[11px] font-bold tracking-wider text-brand-600 uppercase">
+                        <Link href={`/${group.slug}`} prefetch={false} className="hover:underline">
+                          {group.name}
+                        </Link>
+                      </h3>
+                      <ul>
+                        {group.children.slice(0, 9).map((child) => (
+                          <li key={child.slug}>
+                            <Link
+                              href={`/${group.slug}/${child.slug}`}
+                              prefetch={false}
+                              title={`${child.name} — ${formatCount(child.productCount)} ürün`}
+                              className="flex items-baseline gap-2 py-1 text-[13px] text-ink-600 transition-colors hover:text-brand-600"
+                            >
+                              <span>{child.name}</span>
+                              <span className="ocm-code ml-auto text-[11px] text-ink-400">
+                                {formatCount(child.productCount)}
+                              </span>
+                            </Link>
+                          </li>
+                        ))}
+                        {group.children.length > 9 ? (
+                          <li>
+                            <Link
+                              href={`/${group.slug}`}
+                              prefetch={false}
+                              title={`${group.name} grubundaki tüm kategorileri görüntüle`}
+                              className="inline-flex items-center gap-1 py-1 text-[13px] font-semibold text-brand-600"
+                            >
+                              Tümünü gör <ChevronRight size={13} aria-hidden="true" />
+                            </Link>
+                          </li>
+                        ) : null}
+                      </ul>
+                    </div>
+                  ))}
+
+                  {/* Araç grupları — gerçek araç tipleri */}
+                  <div className="mb-5 break-inside-avoid">
+                    <h3 className="mb-2 border-b border-ink-100 pb-2 text-[11px] font-bold tracking-wider text-brand-600 uppercase">
+                      Araç Grupları
                     </h3>
                     <ul>
-                      {group.children.map((child) => (
-                        <li key={child.slug}>
-                          <Link
-                            href={`/${group.slug}/${child.slug}`}
-                            prefetch={false}
-                            title={`${child.name} — ${formatCount(child.productCount)} ürün`}
-                            className="flex items-baseline gap-2 py-1.5 text-[13.5px] text-ink-600 transition-colors hover:text-brand-600"
-                          >
-                            <span>{child.name}</span>
-                            <span className="ocm-code ml-auto text-[11px] text-ink-400">
-                              {formatCount(child.productCount)}
-                            </span>
-                          </Link>
-                        </li>
-                      ))}
-                      <li>
-                        <Link
-                          href={`/${group.slug}`}
-                          prefetch={false}
-                          title={`${group.name} grubundaki tüm kategorileri görüntüle`}
-                          className="inline-flex items-center gap-1 py-1.5 text-[13.5px] font-semibold text-brand-600"
-                        >
-                          Tümünü gör <ChevronRight size={13} aria-hidden="true" />
-                        </Link>
-                      </li>
+                      {menu.vehicleTypes
+                        .filter((t) => t.brandCount > 0)
+                        .map((t) => (
+                          <li key={t.slug}>
+                            <Link
+                              href={`/${t.slug}`}
+                              prefetch={false}
+                              title={`${t.name} — ${t.brandCount} araç markası`}
+                              className="flex items-baseline gap-2 py-1 text-[13px] text-ink-600 transition-colors hover:text-brand-600"
+                            >
+                              <span>{t.name}</span>
+                              <span className="ocm-code ml-auto text-[11px] text-ink-400">
+                                {t.brandCount} marka
+                              </span>
+                            </Link>
+                          </li>
+                        ))}
                     </ul>
                   </div>
-                ))}
-
-                {/* Araç grupları — gerçek araç tipleri */}
-                <div>
-                  <h3 className="mb-3 border-b border-ink-100 pb-2 text-[11px] font-bold tracking-wider text-brand-600 uppercase">
-                    Araç Grupları
-                  </h3>
-                  <ul>
-                    {menu.vehicleTypes
-                      .filter((t) => t.brandCount > 0)
-                      .map((t) => (
-                        <li key={t.slug}>
-                          <Link
-                            href={`/${t.slug}`}
-                            prefetch={false}
-                            title={`${t.name} — ${t.brandCount} araç markası`}
-                            className="flex items-baseline gap-2 py-1.5 text-[13.5px] text-ink-600 transition-colors hover:text-brand-600"
-                          >
-                            <span>{t.name}</span>
-                            <span className="ocm-code ml-auto text-[11px] text-ink-400">
-                              {t.brandCount} marka
-                            </span>
-                          </Link>
-                        </li>
-                      ))}
-                  </ul>
                 </div>
 
                 {/* Promo */}
