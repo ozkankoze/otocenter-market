@@ -79,7 +79,11 @@ function kayitlariTopla(kayitlar: Record<string, unknown>[], varsayilan: OrtakDu
       kanal: 'HEPSIBURADA',
       siparisNo,
       paketNo,
-      tarih: tarih(sec(k, 'orderDate', 'OrderDate', 'createdDate') ?? sec(satirlar[0], 'orderDate')),
+      tarih: tarih(
+        sec(k, 'orderDate', 'OrderDate', 'createdDate') ??
+          sec(satirlar[0], 'orderDate') ??
+          sec(k, 'shippedDate', 'ShippedDate', 'deliveredDate', 'DeliveredDate'),
+      ),
       musteri:
         metin(sec(k, 'customerName', 'recipientName', 'shippingAddress.name', 'deliveryAddress.name')) ??
         metin(sec(satirlar[0], 'customerName', 'shippingAddress.name')) ??
@@ -117,6 +121,70 @@ function kayitlariTopla(kayitlar: Record<string, unknown>[], varsayilan: OrtakDu
   }
 }
 
+/**
+ * Kargoda / teslim edildi listeleri yalnızca paket bilgisi döndürür
+ * (orderNumber, PackageNumber, Barcode, ShippedDate/DeliveredDate) — tutar,
+ * sipariş tarihi ve müşteri yoktur. Bu siparişlerin ayrıntısı
+ * /orders/merchantid/{m}/ordernumber/{no} ucundan tamamlanır.
+ */
+async function detaylariTamamla(
+  siparisler: PazaryeriSiparis[],
+  merchantId: string,
+  headers: Record<string, string>,
+) {
+  const eksik = siparisler.filter((s) => s.siparisNo !== '—' && (s.toplam === null || s.tarih.getTime() === 0))
+  const nolar = [...new Set(eksik.map((s) => s.siparisNo))].slice(0, 80)
+  const detay = new Map<string, Record<string, unknown>>()
+  for (let i = 0; i < nolar.length; i += 5) {
+    const parca = nolar.slice(i, i + 5)
+    const sonuc = await Promise.allSettled(
+      parca.map((no) =>
+        jsonGetir(
+          `${TABAN}/orders/merchantid/${encodeURIComponent(merchantId)}/ordernumber/${encodeURIComponent(no)}`,
+          headers,
+        ),
+      ),
+    )
+    sonuc.forEach((r, j) => {
+      if (r.status === 'fulfilled' && r.value && typeof r.value === 'object') detay.set(parca[j]!, r.value as Record<string, unknown>)
+    })
+  }
+  for (const s of eksik) {
+    const d = detay.get(s.siparisNo)
+    if (!d) continue
+    const tum = Array.isArray(d.items) ? (d.items as Record<string, unknown>[]) : []
+    // Bir sipariş birden fazla pakete bölünmüş olabilir: yalnızca bu paketin kalemleri
+    const satirlar = s.paketNo
+      ? tum.filter((l) => !metin(sec(l, 'packageNumber')) || metin(sec(l, 'packageNumber')) === s.paketNo)
+      : tum
+    const kullan = satirlar.length ? satirlar : tum
+    if (s.tarih.getTime() === 0) s.tarih = tarih(sec(d, 'orderDate', 'createdDate') ?? sec(kullan[0], 'orderDate'))
+    if (s.musteri === '—') s.musteri = metin(sec(d, 'customer.name') ?? sec(kullan[0], 'customerName')) ?? '—'
+    if (!s.sehir) {
+      s.sehir =
+        [metin(sec(d, 'deliveryAddress.city')), metin(sec(d, 'deliveryAddress.town', 'deliveryAddress.district'))]
+          .filter(Boolean)
+          .join(' / ') || null
+    }
+    if (!s.kargo) s.kargo = metin(sec(kullan[0], 'cargoCompany', 'cargoCompanyModel.name'))
+    if (s.toplam === null && kullan.length) {
+      s.kalemler = kullan.map((l) => {
+        const adet = sayi(sec(l, 'quantity')) ?? 1
+        return {
+          ad: metin(sec(l, 'name', 'productName')) ?? '—',
+          kod: metin(sec(l, 'merchantSKU', 'merchantSku', 'sku')),
+          adet,
+          tutar: sayi(sec(l, 'totalPrice')) ?? (() => {
+            const b = sayi(sec(l, 'unitPrice'))
+            return b === null ? null : b * adet
+          })(),
+        }
+      })
+      s.toplam = s.kalemler.reduce<number | null>((t, x) => (x.tutar === null ? t : (t ?? 0) + x.tutar), null)
+    }
+  }
+}
+
 export async function hepsiburadaSiparisleri(tazele = false): Promise<KanalSonucu> {
   const a = ayarlar()
   if (!a) return { kanal: 'HEPSIBURADA', yapilandirildi: false, hata: null, siparisler: [] }
@@ -149,6 +217,7 @@ export async function hepsiburadaSiparisleri(tazele = false): Promise<KanalSonuc
         if (r.status === 'fulfilled') kayitlariTopla(r.value, u.durum, hedef)
         else if (u.zorunlu) hatalar.push((r.reason as Error).message)
       })
+      await detaylariTamamla([...hedef.values()], a.merchantId, headers)
       return {
         kanal: 'HEPSIBURADA',
         yapilandirildi: true,
