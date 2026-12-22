@@ -1,11 +1,12 @@
 import Link from 'next/link'
-import { RefreshCw, ShoppingBag, Store, Truck } from 'lucide-react'
+import { Package, RefreshCw, ShoppingBag, Store, Truck } from 'lucide-react'
 import { requireAdmin } from '@/server/admin/auth'
 import { DataTable, FilterPill, PageHeader, StatTile, Td } from '@/components/admin/shell'
 import { DURUM_ROZET, KANAL_ROZET, Rozet, SiparisKarti, hazirlanacakMi, tl } from '@/components/admin/siparis-ortak'
 import { formatDateTime } from '@/lib/utils'
 import { trendyolSiparisleri } from '@/server/pazaryeri/trendyol'
 import { hepsiburadaSiparisleri } from '@/server/pazaryeri/hepsiburada'
+import { pazaramaSiparisleri } from '@/server/pazaryeri/pazarama'
 import { siteSiparisleri } from '@/server/pazaryeri/site'
 import type { Kanal, OrtakDurum, PazaryeriSiparis } from '@/server/pazaryeri/ortak'
 
@@ -27,6 +28,7 @@ const KANALLAR: Array<{ kod: Kanal | 'HEPSI'; etiket: string }> = [
   { kod: 'SITE', etiket: 'Site' },
   { kod: 'TRENDYOL', etiket: 'Trendyol' },
   { kod: 'HEPSIBURADA', etiket: 'Hepsiburada' },
+  { kod: 'PAZARAMA', etiket: 'Pazarama' },
 ]
 
 export default async function TumSiparislerSayfasi({
@@ -40,7 +42,7 @@ export default async function TumSiparislerSayfasi({
   const kanal = KANALLAR.find((k) => k.kod === sp.kanal)?.kod ?? 'HEPSI'
   const tazele = sp.tazele === '1'
 
-  const sonuclar = await Promise.all([siteSiparisleri(), trendyolSiparisleri(tazele), hepsiburadaSiparisleri(tazele)])
+  const sonuclar = await Promise.all([siteSiparisleri(), trendyolSiparisleri(tazele), hepsiburadaSiparisleri(tazele), pazaramaSiparisleri(tazele)])
   const hepsi = sonuclar.flatMap((s) => s.siparisler).sort((a, b) => b.tarih.getTime() - a.tarih.getTime())
 
   const kanalda = hepsi.filter((s) => kanal === 'HEPSI' || s.kanal === kanal)
@@ -61,7 +63,7 @@ export default async function TumSiparislerSayfasi({
       <PageHeader
         eyebrow="Satış"
         title="Tüm Siparişler"
-        description="Site, Trendyol ve Hepsiburada siparişleri tek listede. Pazaryeri siparişleri son 14 gün için canlı çekilir; kargo ve iptal işlemleri ilgili platformun panelinden yapılır."
+        description="Site, Trendyol, Hepsiburada ve Pazarama siparişleri tek listede. Pazaryeri siparişleri son 14 gün için canlı çekilir; kargo ve iptal işlemleri ilgili platformun panelinden yapılır."
         actions={
           <Link
             href={url({ tazele: true })}
@@ -80,6 +82,8 @@ export default async function TumSiparislerSayfasi({
             <b className="text-ink-900">{KANAL_ROZET[s.kanal].metin}</b> henüz bağlı değil. Vercel&apos;de{' '}
             {s.kanal === 'TRENDYOL' ? (
               <code className="ocm-code text-[12px]">TRENDYOL_SELLER_ID, TRENDYOL_API_KEY, TRENDYOL_API_SECRET</code>
+            ) : s.kanal === 'PAZARAMA' ? (
+              <code className="ocm-code text-[12px]">PAZARAMA_API_KEY, PAZARAMA_API_SECRET</code>
             ) : (
               <code className="ocm-code text-[12px]">HB_MERCHANT_ID, HB_SERVICE_KEY, HB_USER_AGENT</code>
             )}{' '}
@@ -92,7 +96,7 @@ export default async function TumSiparislerSayfasi({
         ) : null,
       )}
 
-      <div className="mb-6 grid grid-cols-3 gap-2 sm:gap-3">
+      <div className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
         <StatTile
           label="Site"
           hint="hazırlanacak"
@@ -116,6 +120,14 @@ export default async function TumSiparislerSayfasi({
           tone={hazirlanacak('HEPSIBURADA') ? 'warn' : 'default'}
           icon={Truck}
           href={url({ kanal: 'HEPSIBURADA', durum: 'HAZIRLANACAK' })}
+        />
+        <StatTile
+          label="Pazarama"
+          hint="hazırlanacak"
+          value={hazirlanacak('PAZARAMA')}
+          tone={hazirlanacak('PAZARAMA') ? 'warn' : 'default'}
+          icon={Package}
+          href={url({ kanal: 'PAZARAMA', durum: 'HAZIRLANACAK' })}
         />
       </div>
 

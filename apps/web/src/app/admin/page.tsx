@@ -7,6 +7,7 @@ import { KANAL_ROZET, Rozet, SiparisKarti, hazirlanacakMi, tl } from '@/componen
 import { formatDateTime } from '@/lib/utils'
 import { trendyolSiparisleri } from '@/server/pazaryeri/trendyol'
 import { hepsiburadaSiparisleri } from '@/server/pazaryeri/hepsiburada'
+import { pazaramaSiparisleri } from '@/server/pazaryeri/pazarama'
 import { siteSiparisleri } from '@/server/pazaryeri/site'
 import { alisTutarlari, karHesapla, maliyetAnahtari } from '@/server/pazaryeri/kar'
 import { anlikZiyaretciler, okunmamisToplam } from '@/server/destek'
@@ -31,6 +32,7 @@ export default async function AdminDashboard() {
     siteSiparisleri(),
     trendyolSiparisleri(),
     hepsiburadaSiparisleri(),
+    pazaramaSiparisleri(),
   ])
   const siparisler = kanallar.flatMap((k) => k.siparisler).sort((a, b) => b.tarih.getTime() - a.tarih.getTime())
   const bugun = gunAnahtari(new Date())
@@ -39,7 +41,7 @@ export default async function AdminDashboard() {
   const haftalik = ozet(siparisler.filter((x) => x.tarih.getTime() >= yediGunOnce))
   const hazir = siparisler.filter(hazirlanacakMi).length
   const kargoda = siparisler.filter((x) => x.durum === 'KARGODA').length
-  const kanalOzet = (['SITE', 'TRENDYOL', 'HEPSIBURADA'] as Kanal[]).map((k) => ({
+  const kanalOzet = (['SITE', 'TRENDYOL', 'HEPSIBURADA', 'PAZARAMA'] as Kanal[]).map((k) => ({
     kanal: k,
     bagli: kanallar.find((x) => x.kanal === k)?.yapilandirildi ?? false,
     ...ozet(siparisler.filter((x) => x.kanal === k && x.tarih.getTime() >= yediGunOnce)),

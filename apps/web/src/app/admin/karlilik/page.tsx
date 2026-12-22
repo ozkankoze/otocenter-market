@@ -5,6 +5,7 @@ import { KANAL_ROZET, Rozet, tl } from '@/components/admin/siparis-ortak'
 import { cn, formatDateTime } from '@/lib/utils'
 import { trendyolSiparisleri } from '@/server/pazaryeri/trendyol'
 import { hepsiburadaSiparisleri } from '@/server/pazaryeri/hepsiburada'
+import { pazaramaSiparisleri } from '@/server/pazaryeri/pazarama'
 import { siteSiparisleri } from '@/server/pazaryeri/site'
 import { KOMISYON_ETIKET, alisTutarlari, karHesapla, maliyetAnahtari, type KarDokumu } from '@/server/pazaryeri/kar'
 import type { Kanal, PazaryeriSiparis } from '@/server/pazaryeri/ortak'
@@ -18,6 +19,7 @@ const KANALLAR: Array<{ kod: Kanal | 'HEPSI'; etiket: string }> = [
   { kod: 'SITE', etiket: 'Site' },
   { kod: 'TRENDYOL', etiket: 'Trendyol' },
   { kod: 'HEPSIBURADA', etiket: 'Hepsiburada' },
+  { kod: 'PAZARAMA', etiket: 'Pazarama' },
 ]
 
 const yuzde = (n: number | null) =>
@@ -91,7 +93,7 @@ export default async function KarlilikSayfasi({
   const kanal = KANALLAR.find((k) => k.kod === sp.kanal)?.kod ?? 'HEPSI'
   const sadeceEksik = sp.eksik === '1'
 
-  const sonuclar = await Promise.all([siteSiparisleri(), trendyolSiparisleri(), hepsiburadaSiparisleri()])
+  const sonuclar = await Promise.all([siteSiparisleri(), trendyolSiparisleri(), hepsiburadaSiparisleri(), pazaramaSiparisleri()])
   const ondortGun = Date.now() - 14 * 24 * 60 * 60 * 1000
   const hepsi = sonuclar
     .flatMap((r) => r.siparisler)

@@ -6,7 +6,7 @@ import { getAdminSession } from '@/server/admin/auth'
 import { alisKaydet } from '@/server/pazaryeri/kar'
 import type { Kanal } from '@/server/pazaryeri/ortak'
 
-const KANALLAR: Kanal[] = ['SITE', 'TRENDYOL', 'HEPSIBURADA']
+const KANALLAR: Kanal[] = ['SITE', 'TRENDYOL', 'HEPSIBURADA', 'PAZARAMA']
 
 /** "1.195,50" / "1195.5" / "1195" → kuruş. Boş → null (alış silinir). */
 function kurusa(metin: string): number | null | 'hata' {

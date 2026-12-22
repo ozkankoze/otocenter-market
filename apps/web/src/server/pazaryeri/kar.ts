@@ -16,9 +16,9 @@ import type { Kanal, PazaryeriSiparis } from './ortak'
 export const KAR_AYAR = {
   kdv: 0.2,
   /** Komisyon: KDV dahil satış tutarı üzerinden (faturası ayrıca +KDV gelir, indirilir) */
-  komisyon: { SITE: 0.0349, TRENDYOL: 0.21, HEPSIBURADA: 0.1 } as Record<Kanal, number>,
+  komisyon: { SITE: 0.0349, TRENDYOL: 0.21, HEPSIBURADA: 0.1, PAZARAMA: 0.03 } as Record<Kanal, number>,
   /** Sipariş başı sabit hizmet/işlem bedeli, KDV hariç */
-  hizmetBedeli: { SITE: 0, TRENDYOL: 13.19, HEPSIBURADA: 0 } as Record<Kanal, number>,
+  hizmetBedeli: { SITE: 0, TRENDYOL: 13.19, HEPSIBURADA: 0, PAZARAMA: 0 } as Record<Kanal, number>,
   /** Yurtiçi Kargo desi tarifesi, KDV hariç (Trendyol anlaşmalı) */
   kargoTarife: { 1: 121.75, 2: 121.75, 3: 132.56, 4: 135.41, 5: 157.16, 6: 164.75 } as Record<number, number>,
 } as const
@@ -27,6 +27,7 @@ export const KOMISYON_ETIKET: Record<Kanal, string> = {
   SITE: 'PayTR %3,49',
   TRENDYOL: 'Trendyol %21',
   HEPSIBURADA: 'Hepsiburada %10',
+  PAZARAMA: 'Pazarama %3',
 }
 
 /** Kalem koduna göre desi: tekli ürün 1, n'li set n+1 (4'lü set 5 desi). */

@@ -5,6 +5,7 @@ export const KANAL_ROZET: Record<Kanal, { metin: string; cls: string; nokta: str
   SITE: { metin: 'Site', cls: 'bg-brand-50 text-brand-700 ring-brand-100', nokta: 'bg-brand-600' },
   TRENDYOL: { metin: 'Trendyol', cls: 'bg-[#FFF1E8] text-[#C2470A] ring-[#FBD9C4]', nokta: 'bg-[#F27A1A]' },
   HEPSIBURADA: { metin: 'Hepsiburada', cls: 'bg-[#FFF4E5] text-[#B45309] ring-[#FADDB3]', nokta: 'bg-[#FF6000]' },
+  PAZARAMA: { metin: 'Pazarama', cls: 'bg-[#FCE8F3] text-[#B0105F] ring-[#F6C6DF]', nokta: 'bg-[#E6007E]' },
 }
 
 export const DURUM_ROZET: Record<OrtakDurum, { metin: string; cls: string }> = {

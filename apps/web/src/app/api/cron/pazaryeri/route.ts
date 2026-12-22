@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { db, sql } from '@ocm/db'
 import { trendyolSiparisleri } from '@/server/pazaryeri/trendyol'
 import { hepsiburadaSiparisleri } from '@/server/pazaryeri/hepsiburada'
+import { pazaramaSiparisleri } from '@/server/pazaryeri/pazarama'
 import type { PazaryeriSiparis } from '@/server/pazaryeri/ortak'
 import { kacis, siteAdresi, telegramGonder, telegramYapilandirildi } from '@/server/telegram'
 
@@ -11,7 +12,7 @@ export const maxDuration = 60
 /**
  * PAZARYERİ SİPARİŞ BİLDİRİMİ — Vercel Cron her 10 dakikada çağırır (vercel.json).
  *
- * Trendyol ve Hepsiburada'daki YENİ siparişleri bulur, daha önce bildirilmemiş
+ * Trendyol, Hepsiburada ve Pazarama'daki YENİ siparişleri bulur, daha önce bildirilmemiş
  * olanları Telegram'a yollar. Bir kanal İLK kez kontrol edildiğinde mevcut
  * siparişler sessizce "bildirildi" sayılır (eski siparişler için yağmur olmasın).
  *
@@ -24,13 +25,13 @@ function yetkili(req: NextRequest) {
   return /vercel-cron/i.test(req.headers.get('user-agent') ?? '')
 }
 
-const KANAL_AD = { TRENDYOL: 'Trendyol', HEPSIBURADA: 'Hepsiburada', SITE: 'Site' } as const
+const KANAL_AD = { TRENDYOL: 'Trendyol', HEPSIBURADA: 'Hepsiburada', PAZARAMA: 'Pazarama', SITE: 'Site' } as const
 
 export async function GET(req: NextRequest) {
   if (!yetkili(req)) return NextResponse.json({ hata: 'yetkisiz' }, { status: 401 })
   if (!telegramYapilandirildi()) return NextResponse.json({ atlandi: 'telegram yok' })
 
-  const sonuclar = await Promise.all([trendyolSiparisleri(true), hepsiburadaSiparisleri(true)])
+  const sonuclar = await Promise.all([trendyolSiparisleri(true), hepsiburadaSiparisleri(true), pazaramaSiparisleri(true)])
   const rapor: Record<string, number> = {}
 
   for (const s of sonuclar) {

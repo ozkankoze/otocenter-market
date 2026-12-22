@@ -1,7 +1,7 @@
 import 'server-only'
 
 /**
- * Pazaryeri siparişleri — Trendyol ve Hepsiburada siparişlerini admin
+ * Pazaryeri siparişleri — Trendyol, Hepsiburada ve Pazarama siparişlerini admin
  * panelinde sitenin kendi siparişleriyle aynı listede göstermek için ortak biçim.
  *
  * Bu ilk sürüm YALNIZCA OKUR: siparişler her sayfa açılışında (kısa önbellekle)
@@ -9,7 +9,7 @@ import 'server-only'
  * işlemler yine platformların kendi panelinden yapılır.
  */
 
-export type Kanal = 'SITE' | 'TRENDYOL' | 'HEPSIBURADA'
+export type Kanal = 'SITE' | 'TRENDYOL' | 'HEPSIBURADA' | 'PAZARAMA'
 
 /** Kabaca ortak durum: sekmeler ve sayaçlar bunun üzerinden çalışır. */
 export type OrtakDurum = 'YENI' | 'HAZIRLANIYOR' | 'KARGODA' | 'TESLIM' | 'IPTAL' | 'IADE' | 'DIGER'
