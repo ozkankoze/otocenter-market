@@ -11,6 +11,7 @@ import { useFiyatliSepet } from '@/features/sepet/use-fiyatli-sepet'
 import { kurusYaz } from '@/features/sepet/use-sepet'
 import { sorunMetni } from '@/features/sepet/types'
 import { SATIR_ADET_SINIRI, UCRETSIZ_KARGO_ESIGI_KURUS } from '@/features/sepet/sinirlar'
+import { hazirGorsel } from '@/lib/gorsel'
 
 export function SepetIcerigi() {
   const { durum, adetAyarla, cikar } = useFiyatliSepet()
@@ -106,7 +107,7 @@ export function SepetIcerigi() {
                 className="relative h-16 w-16 shrink-0 overflow-hidden rounded-md border border-ink-100 bg-white sm:h-20 sm:w-20"
               >
                 {s.gorsel ? (
-                  <Image src={s.gorsel} alt={s.baslik} fill sizes="80px" className="object-contain p-1" />
+                  <Image src={s.gorsel} alt={s.baslik} fill sizes="80px" unoptimized={hazirGorsel(s.gorsel)} className="object-contain p-1" />
                 ) : null}
               </Link>
               <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">

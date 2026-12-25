@@ -19,6 +19,7 @@ import {
   getProductDetail,
   getSetIcerik,
 } from '@/server/product-queries'
+import { hazirGorsel } from '@/lib/gorsel'
 import { cn, formatPrice, productTitle } from '@/lib/utils'
 
 export const dynamic = 'force-dynamic'
@@ -127,6 +128,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
                 alt={product.images[0].alt ?? product.name}
                 width={600}
                 height={600}
+                unoptimized={hazirGorsel(product.images[0].url)}
                 priority
                 sizes="(min-width: 1024px) 520px, 92vw"
                 className="h-full w-full object-contain"
@@ -168,6 +170,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
                     alt=""
                     width={144}
                     height={144}
+                    unoptimized={hazirGorsel(img.url)}
                     className="h-full w-full object-contain"
                   />
                 </span>
@@ -229,6 +232,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
                         alt=""
                         width={80}
                         height={80}
+                        unoptimized={hazirGorsel(b.imageUrl)}
                         className="h-10 w-10 shrink-0 rounded border border-ink-50 object-contain"
                       />
                     ) : null}

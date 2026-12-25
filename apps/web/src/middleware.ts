@@ -12,5 +12,6 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
+  // Görseller hariç: başlığa yalnızca sayfalar bakıyor, görselde boşuna çalışıyordu.
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|g/|urun/.*\\.(?:webp|png)$).*)'],
 }

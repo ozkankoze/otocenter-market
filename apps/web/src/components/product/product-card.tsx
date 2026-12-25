@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge'
 import { SepeteEkle } from '@/components/sepet/sepete-ekle'
 import { Card } from '@/components/ui/card'
 import { CompatibilityBadge } from './compatibility-badge'
+import { hazirGorsel } from '@/lib/gorsel'
 import { cn, formatPrice, productTitle } from '@/lib/utils'
 import type { ProductCardData } from '@/features/catalog/product-types'
 
@@ -50,6 +51,7 @@ export function ProductCard({
             alt={productTitle(product)}
             width={600}
             height={600}
+            unoptimized={hazirGorsel(product.imageUrl)}
             sizes="(min-width: 1280px) 220px, (min-width: 768px) 260px, 45vw"
             className="h-full w-full object-contain transition-transform duration-200 group-hover:scale-[1.04]"
           />
