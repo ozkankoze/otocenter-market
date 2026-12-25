@@ -23,6 +23,12 @@ export default function robots(): MetadataRoute.Robots {
         allow: '/',
         disallow: ['/admin', '/admin/', '/api/', '/arama', '/sepet', '/odeme'],
       },
+      // SEO aracı botları: siteye faydası yok, Vercel kullanımını şişiriyorlardı.
+      // Vercel güvenlik duvarında da engelli; bu satırlar hiç gelmemelerini söyler.
+      {
+        userAgent: ['AhrefsBot', 'SERankingBacklinksBot', 'MJ12bot'],
+        disallow: '/',
+      },
     ],
     sitemap: `${SITE_URL}/sitemap.xml`,
     /*
